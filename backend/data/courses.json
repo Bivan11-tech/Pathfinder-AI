@@ -1,0 +1,85 @@
+{
+  "skills": [
+    {"skill_id": "prog_fund", "name": "Programming Fundamentals", "category": "Programming", "description": "Variables, control flow, functions, basic recursion."},
+    {"skill_id": "discrete_math", "name": "Discrete Mathematics", "category": "Math", "description": "Logic, set theory, combinatorics, graph theory."},
+    {"skill_id": "dsa", "name": "Data Structures & Algorithms", "category": "Programming", "description": "Trees, graphs, dynamic programming, complexity analysis."},
+    {"skill_id": "databases", "name": "Database Management Systems", "category": "Systems", "description": "Relational algebra, SQL, indexing, transactions."},
+    {"skill_id": "os", "name": "Operating Systems", "category": "Systems", "description": "Processes, threads, concurrency, memory management."},
+    {"skill_id": "linear_alg", "name": "Linear Algebra", "category": "Math", "description": "Vector spaces, eigenvalues, matrix decompositions."},
+    {"skill_id": "ml_basics", "name": "Machine Learning", "category": "AI/ML", "description": "Supervised/unsupervised learning, gradient descent."}
+  ],
+  "courses": [
+    {
+      "course_code": "CS101",
+      "title": "Introduction to Programming",
+      "department": "CSE",
+      "credits": 4,
+      "semester_offered": "Both",
+      "course_type": "Core",
+      "mode": "Offline",
+      "syllabus_text": "Imperative programming in C/Python, data types, recursion, pointers, file I/O.",
+      "prerequisites": [],
+      "skills": [{"skill_id": "prog_fund", "coverage_level": "intermediate"}]
+    },
+    {
+      "course_code": "MA201",
+      "title": "Discrete Mathematics",
+      "department": "MATH",
+      "credits": 3,
+      "semester_offered": "Odd",
+      "course_type": "Open Elective",
+      "mode": "Offline",
+      "syllabus_text": "Propositional logic, proof techniques, combinatorics, recurrence relations, graph theory.",
+      "prerequisites": [],
+      "skills": [{"skill_id": "discrete_math", "coverage_level": "intermediate"}]
+    },
+    {
+      "course_code": "CS201",
+      "title": "Data Structures and Algorithms",
+      "department": "CSE",
+      "credits": 4,
+      "semester_offered": "Both",
+      "course_type": "Minor",
+      "mode": "Offline",
+      "syllabus_text": "Stacks, queues, trees, balanced BSTs, heaps, graphs, shortest paths, greedy and DP.",
+      "prerequisites": ["CS101"],
+      "skills": [{"skill_id": "dsa", "coverage_level": "advanced"}]
+    },
+    {
+      "course_code": "CS301",
+      "title": "Database Systems",
+      "department": "CSE",
+      "credits": 3,
+      "semester_offered": "Even",
+      "course_type": "Minor",
+      "mode": "Offline",
+      "syllabus_text": "ER modeling, relational model, SQL, normalization, B+ trees, concurrency control.",
+      "prerequisites": ["CS201"],
+      "skills": [{"skill_id": "databases", "coverage_level": "advanced"}]
+    },
+    {
+      "course_code": "CS302",
+      "title": "Operating Systems",
+      "department": "CSE",
+      "credits": 4,
+      "semester_offered": "Odd",
+      "course_type": "Minor",
+      "mode": "Offline",
+      "syllabus_text": "CPU scheduling, deadlocks, semaphores, virtual memory, file systems.",
+      "prerequisites": ["CS201"],
+      "skills": [{"skill_id": "os", "coverage_level": "advanced"}]
+    },
+    {
+      "course_code": "CS401",
+      "title": "Foundations of Machine Learning",
+      "department": "CSE",
+      "credits": 3,
+      "semester_offered": "Even",
+      "course_type": "Open Elective",
+      "mode": "Offline",
+      "syllabus_text": "Linear regression, logistic regression, SVMs, neural networks, optimization.",
+      "prerequisites": ["CS201"],
+      "skills": [{"skill_id": "ml_basics", "coverage_level": "intermediate"}]
+    }
+  ]
+}

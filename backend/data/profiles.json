@@ -1,0 +1,31 @@
+[
+  {
+    "student_id": "S1024",
+    "name": "Aarav Sharma",
+    "branch": "Chemical Engineering",
+    "current_year": 3,
+    "current_semester": 5,
+    "cgpa": 7.8,
+    "completed_courses": [
+      {"code": "CS101", "grade": "B"}
+    ],
+    "target_goal": "Software engineering role after graduation",
+    "declared_interests": ["machine learning"],
+    "weekly_hours_available": 8.0,
+    "constraints": {
+      "open_electives_remaining": 2,
+      "credit_headroom_next_sem": 6,
+      "excluded_pairs": [["MA201", "CS201"]]
+    },
+    "preferences": {
+      "formats": ["short videos", "hands-on coding problems"]
+    },
+    "initial_evidence": [
+      {"skill_id": "prog_fund", "proficiency_score": 78.0, "source_type": "diagnostic_quiz", "reliability_weight": 1.0},
+      {"skill_id": "discrete_math", "proficiency_score": 55.0, "source_type": "diagnostic_quiz", "reliability_weight": 1.0},
+      {"skill_id": "dsa", "proficiency_score": 32.0, "source_type": "diagnostic_quiz", "reliability_weight": 1.0},
+      {"skill_id": "databases", "proficiency_score": 10.0, "source_type": "diagnostic_quiz", "reliability_weight": 1.0},
+      {"skill_id": "ml_basics", "proficiency_score": 25.0, "source_type": "self_declared", "reliability_weight": 0.3}
+    ]
+  }
+]

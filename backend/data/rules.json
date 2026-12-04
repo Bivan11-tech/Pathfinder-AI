@@ -1,0 +1,23 @@
+[
+  {
+    "rule_id": "R01",
+    "rule_type": "max_credits_per_sem",
+    "branch_scope": "ALL",
+    "threshold_value": 24,
+    "description": "Maximum allowed academic credits in a single semester."
+  },
+  {
+    "rule_id": "R02",
+    "rule_type": "min_cgpa_minor",
+    "branch_scope": "ALL",
+    "threshold_value": 7.5,
+    "description": "Minimum CGPA required to register for a Minor programme."
+  },
+  {
+    "rule_id": "R03",
+    "rule_type": "max_online_credits",
+    "branch_scope": "ALL",
+    "threshold_value": 6,
+    "description": "Maximum credits transferable via NPTEL/SWAYAM online courses."
+  }
+]
