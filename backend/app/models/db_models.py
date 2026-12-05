@@ -1,0 +1,136 @@
+from datetime import datetime
+from sqlalchemy import (
+    Column, Integer, String, Float, Boolean, Text, ForeignKey, DateTime, JSON
+)
+from sqlalchemy.orm import relationship
+from pgvector.sqlalchemy import Vector
+from app.core.database import Base
+
+# STATIC
+
+class Courses(Base):
+    __tablename__ = "courses"
+
+    course_code = Column(String(20), primary_key=True, index=True)
+    title = Column(String(200), nullable=False)
+    department = Column(String(100), nullable=False)
+    credits = Column(Integer, nullable=False)
+    course_type = Column(String(50), nullable=False)
+    mode = Column(String(20), default="Offline")
+    syllabus_text = Column(Text, nullable=False)
+    embedding = Column(Vector(1536), nullable=True)
+
+    prerequisites = relationship("CoursePrerequisite", foreign_keys="CoursePrerequisite.course_code", back_populates="course")
+    skill_mappings = relationship("CourseSkillMap", back_populates="course")
+
+class CoursePrerequisite(Base):
+    __tablename__ = "course_prerequisites"
+
+    id = Column(Integer, primary_key=True, autoincrement=True)
+    course_code = Column(String(20), ForeignKey("courses.course_code", ondelete="CASCADE"), nullable=False)
+    prereq_course_code = Column(String(20), ForeignKey("courses.course_code", ondelete="CASCADE"), nullable=False)
+    logic_group = Column(String(10), default="AND")
+
+    course = relationship("Course", foreign_keys=[course_code], back_populates="prerequisites")
+
+
+class Skill(Base):
+    __tablename__ = "skills"
+
+    skill_id = Column(String(50), primary_key=True, index=True)
+    name = Column(String(100), nullable=False)
+    category = Column(String(50), nullable=False)
+    description = Column(Text, nullable=True)
+
+
+class CourseSkillMap(Base):
+    __tablename__ = "course_skill_map"
+
+    id = Column(Integer, primary_key=True, autoincrement=True)
+    course_code = Column(String(20), ForeignKey("courses.course_code", ondelete="CASCADE"), nullable=False)
+    skill_id = Column(String(50), ForeignKey("skills.skill_id", ondelete="CASCADE"), nullable=False)
+    coverage_level = Column(String(20), default="intermediate")
+
+    course = relationship("Course", back_populates="skill_mappings")
+
+
+class AcademicRule(Base):
+    __tablename__ = "academic_rules"
+
+    rule_id = Column(String(50), primary_key=True)
+    rule_type = Column(String(50), nullable=False)
+    branch_scope = Column(String(50), default="ALL")
+    threshold_value = Column(Float, nullable=False)
+    description = Column(Text, nullable=False)
+
+
+class LearningResource(Base):
+    __tablename__ = "learning_resources"
+
+    resource_id = Column(String(50), primary_key=True)
+    skill_id = Column(String(50), ForeignKey("skills.skill_id", ondelete="CASCADE"), nullable=False)
+    title = Column(String(200), nullable=False)
+    source_type = Column(String(50), nullable=False)
+    url = Column(String(300), nullable=False)
+    estimated_hours = Column(Float, default=5.0)
+    difficulty = Column(String(20), default="beginner")
+    embedding = Column(Vector(1536), nullable=True)
+
+# DYNAMIC
+
+class Student(Base):
+    __tablename__ = "students"
+
+    student_id = Column(String(50), primary_key=True, index=True)
+    name = Column(String(100), nullable=False)
+    branch = Column(String(50), nullable=False)
+    current_year = Column(Integer, nullable=False)
+    current_semester = Column(Integer, nullable=False)
+    cgpa = Column(Float, nullable=False)
+    completed_courses = Column(JSON, default=list)
+    target_goal = Column(String(100), nullable=False)
+    declared_interests = Column(JSON, default=list)
+    weekly_hours_available = Column(Float, default=10.0)
+    constraints = Column(JSON, default=dict)
+    preferences = Column(JSON, default=dict)
+
+    evidences = relationship("StudentSkillEvidence", back_populates="student", cascade="all, delete-orphan")
+    plans = relationship("LearningPlan", back_populates="student", cascade="all, delete-orphan")
+
+
+class StudentSkillEvidence(Base):
+    __tablename__ = "student_skill_evidence"
+
+    evidence_id = Column(Integer, primary_key=True, autoincrement=True)
+    student_id = Column(String(50), ForeignKey("students.student_id", ondelete="CASCADE"), nullable=False)
+    skill_id = Column(String(50), ForeignKey("skills.skill_id", ondelete="CASCADE"), nullable=False)
+    proficiency_score = Column(Float, nullable=False)
+    source_type = Column(String(50), nullable=False)
+    reliability_weight = Column(Float, nullable=False)
+    updated_at = Column(DateTime, default=datetime.timezone.utc, onupdate=datetime.timezone.utc)
+
+    student = relationship("Student", back_populates="evidences")
+
+
+class LearningPlan(Base):
+    __tablename__ = "learning_plans"
+
+    plan_id = Column(Integer, primary_key=True, autoincrement=True)
+    student_id = Column(String(50), ForeignKey("students.student_id", ondelete="CASCADE"), nullable=False)
+    version = Column(Integer, default=1)
+    is_active = Column(Boolean, default=True)
+    plan_payload = Column(JSON, nullable=False)
+    created_reason = Column(String(200), nullable=False)
+    created_at = Column(DateTime, default=datetime.timezone.utc)
+
+    student = relationship("Student", back_populates="plans")
+
+
+class ChatMessage(Base):
+    __tablename__ = "chat_messages"
+
+    id = Column(Integer, primary_key=True, autoincrement=True)
+    student_id = Column(String(50), ForeignKey("students.student_id", ondelete="CASCADE"), nullable=False)
+    role = Column(String(20), nullable=False) 
+    content = Column(Text, nullable=False)
+    created_at = Column(DateTime, default=datetime.timezone.utc)
