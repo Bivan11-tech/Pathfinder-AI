@@ -1,4 +1,4 @@
-from datetime import datetime
+from datetime import datetime, timezone
 from sqlalchemy import (
     Column, Integer, String, Float, Boolean, Text, ForeignKey, DateTime, JSON
 )
@@ -6,9 +6,14 @@ from sqlalchemy.orm import relationship
 from pgvector.sqlalchemy import Vector
 from app.core.database import Base
 
+
+def utc_now() -> datetime:
+    return datetime.now(timezone.utc)
+
+
 # STATIC
 
-class Courses(Base):
+class Course(Base):
     __tablename__ = "courses"
 
     course_code = Column(String(20), primary_key=True, index=True)
@@ -19,9 +24,15 @@ class Courses(Base):
     mode = Column(String(20), default="Offline")
     syllabus_text = Column(Text, nullable=False)
     embedding = Column(Vector(1536), nullable=True)
+    semester_offered = Column(String(20), nullable=True)
 
-    prerequisites = relationship("CoursePrerequisite", foreign_keys="CoursePrerequisite.course_code", back_populates="course")
+    prerequisites = relationship(
+        "CoursePrerequisite",
+        foreign_keys="CoursePrerequisite.course_code",
+        back_populates="course",
+    )
     skill_mappings = relationship("CourseSkillMap", back_populates="course")
+
 
 class CoursePrerequisite(Base):
     __tablename__ = "course_prerequisites"
@@ -76,6 +87,7 @@ class LearningResource(Base):
     difficulty = Column(String(20), default="beginner")
     embedding = Column(Vector(1536), nullable=True)
 
+
 # DYNAMIC
 
 class Student(Base):
@@ -107,7 +119,7 @@ class StudentSkillEvidence(Base):
     proficiency_score = Column(Float, nullable=False)
     source_type = Column(String(50), nullable=False)
     reliability_weight = Column(Float, nullable=False)
-    updated_at = Column(DateTime, default=datetime.timezone.utc, onupdate=datetime.timezone.utc)
+    updated_at = Column(DateTime(timezone=True), default=utc_now, onupdate=utc_now)
 
     student = relationship("Student", back_populates="evidences")
 
@@ -121,7 +133,7 @@ class LearningPlan(Base):
     is_active = Column(Boolean, default=True)
     plan_payload = Column(JSON, nullable=False)
     created_reason = Column(String(200), nullable=False)
-    created_at = Column(DateTime, default=datetime.timezone.utc)
+    created_at = Column(DateTime(timezone=True), default=utc_now)
 
     student = relationship("Student", back_populates="plans")
 
@@ -131,6 +143,6 @@ class ChatMessage(Base):
 
     id = Column(Integer, primary_key=True, autoincrement=True)
     student_id = Column(String(50), ForeignKey("students.student_id", ondelete="CASCADE"), nullable=False)
-    role = Column(String(20), nullable=False) 
+    role = Column(String(20), nullable=False)
     content = Column(Text, nullable=False)
-    created_at = Column(DateTime, default=datetime.timezone.utc)
+    created_at = Column(DateTime(timezone=True), default=utc_now)
