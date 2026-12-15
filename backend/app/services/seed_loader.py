@@ -1,15 +1,30 @@
-import os
 import json
+import os
 from sqlalchemy.orm import Session
 from app.core.config import settings
 from app.models.db_models import (
-    Course, CoursePrerequisite, Skill, CourseSkillMap,
-    AcademicRule, LearningResource, Student, StudentSkillEvidence,
-    LearningPlan, ChatMessage
+    AcademicRule,
+    ChatMessage,
+    Course,
+    CoursePrerequisite,
+    CourseSkillMap,
+    LearningPlan,
+    LearningResource,
+    Skill,
+    Student,
+    StudentSkillEvidence,
 )
 
 
-def load_seed_data(db: Session, force_reset: bool=False):
+def index_rag_if_configured(db: Session, force_reembed: bool = False) -> dict[str, int] | None:
+    if not settings.LLM_API_KEY:
+        return None
+    from app.services.rag_engine import RAGEngine
+
+    return RAGEngine(db).index_knowledge_base(force_reembed=force_reembed)
+
+
+def load_seed_data(db: Session, force_reset: bool = False):
     if force_reset:
         db.query(ChatMessage).delete()
         db.query(LearningPlan).delete()
@@ -24,8 +39,9 @@ def load_seed_data(db: Session, force_reset: bool=False):
         db.commit()
 
     if db.query(Course).first() is not None:
-        return {"status" : "already seeded"}
-    
+        rag_stats = index_rag_if_configured(db, force_reembed=False)
+        return {"status": "already_seeded", "rag_indexing": rag_stats}
+
     data_dir = settings.SEED_DATA_DIR
 
     with open(os.path.join(data_dir, "rules.json"), "r") as f:
@@ -47,11 +63,13 @@ def load_seed_data(db: Session, force_reset: bool=False):
             for p_code in prereqs:
                 db.add(CoursePrerequisite(course_code=c["course_code"], prereq_course_code=p_code))
             for sm in skills:
-                db.add(CourseSkillMap(
-                    course_code=c["course_code"],
-                    skill_id=sm["skill_id"],
-                    coverage_level=sm["coverage_level"]
-                ))
+                db.add(
+                    CourseSkillMap(
+                        course_code=c["course_code"],
+                        skill_id=sm["skill_id"],
+                        coverage_level=sm["coverage_level"],
+                    )
+                )
 
     with open(os.path.join(data_dir, "resources.json"), "r") as f:
         for res in json.load(f):
@@ -67,4 +85,5 @@ def load_seed_data(db: Session, force_reset: bool=False):
                 db.add(StudentSkillEvidence(student_id=p["student_id"], **ev))
 
     db.commit()
-    return {"status": "seeded_successfully"}
+    rag_stats = index_rag_if_configured(db, force_reembed=force_reset)
+    return {"status": "seeded_successfully", "rag_indexing": rag_stats}

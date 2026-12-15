@@ -90,33 +90,49 @@ class LLMOrchestrator:
         resp = embedding(**kwargs)
         return resp.data[0]["embedding"]
 
+    def _extract_preferred_formats(self, prefs: dict[str, Any]) -> Optional[list[str]]:
+        if prefs.get("preferred_formats"):
+            return list(prefs["preferred_formats"])
+        if prefs.get("format"):
+            return [str(prefs["format"])]
+        return None
+
+    def _build_rag_query(self, student: Student, gaps: list[dict[str, Any]], prefs: dict[str, Any]) -> str:
+        top_gap_skills = [g["skill_id"] for g in gaps[:5]]
+        parts = [
+            f"Goal: {student.target_goal}",
+            f"Branch: {student.branch}",
+            f"Year: {student.current_year}, Sem: {student.current_semester}",
+        ]
+        if top_gap_skills:
+            parts.append(f"Priority skill gaps: {', '.join(top_gap_skills)}")
+        if prefs:
+            parts.append(f"Preferences: {json.dumps(prefs, default=str)}")
+        return ". ".join(parts)
+
     def _build_student_context(self, student: Student) -> dict[str, Any]:
         proficiencies = self.engine.compute_skill_proficiencies(student.student_id)
         gaps = self.engine.compute_skill_gaps(student, proficiencies)
-        eligible_courses = self.engine.get_eligible_courses(student, [])
+        eligible_courses = self.engine.get_eligible_courses(student)
 
         allowed_codes = {c.course_code for c in eligible_courses}
         gap_skill_ids = [g["skill_id"] for g in gaps]
         prefs = student.preferences or {}
-        preferred_formats = prefs.get("preferred_formats") or (
-            [prefs["format"]] if prefs.get("format") else None
-        )
+        preferred_formats = self._extract_preferred_formats(prefs)
+        rag_query = self._build_rag_query(student, gaps, prefs)
 
-        query = (
-            f"Goal: {student.target_goal}. Branch: {student.branch}. "
-            f"Gaps: {', '.join(gap_skill_ids[:5])}. Preferences: {prefs}"
-        )
         ranked_courses = self.rag.retrieve_courses(
-            query=query,
+            query=rag_query,
             top_k=12,
             allowed_course_codes=allowed_codes,
         )
         ranked_resources = self.rag.retrieve_resources(
-            query=query,
+            query=rag_query,
             skill_ids=gap_skill_ids or None,
             preferred_formats=preferred_formats,
             top_k=15,
         )
+
         course_codes = [c["course_code"] for c in ranked_courses]
         skill_map = self.rag.get_skill_coverage_for_courses(course_codes)
 
@@ -135,10 +151,19 @@ class LLMOrchestrator:
             "skill_proficiencies": proficiencies,
             "skill_gaps": gaps,
             "eligible_courses": [
-                {**c, "skills": skill_map.get(c["course_code"], [])}
+                {
+                    **c,
+                    "skills": skill_map.get(c["course_code"], []),
+                }
                 for c in ranked_courses
             ],
             "learning_resources": ranked_resources,
+            "rag_metadata": {
+                "query": rag_query,
+                "eligible_course_count": len(allowed_codes),
+                "retrieved_course_count": len(ranked_courses),
+                "retrieved_resource_count": len(ranked_resources),
+            },
         }
 
     def generate_validated_plan(
@@ -152,7 +177,7 @@ class LLMOrchestrator:
         system_prompt = (
             "You are an academic & skill planning engine for college students. "
             "Recommend ONLY institute courses from eligible_courses (citing exact course_code) "
-            "and open resources/exercises/milestones aligned with skill_gaps and preferences. "
+            "and open resources/exercises/milestones from learning_resources aligned with skill_gaps and preferences. "
             "Do not assign already-mastered skills. Return strictly valid JSON matching the schema: "
             "{goal_summary, readiness_notes, mismatches_and_tradeoffs, semesters: "
             "[{semester_label, items: [{item_type, code_or_id, title, credits, hours_per_week, rationale}]}]}."
@@ -232,6 +257,7 @@ class LLMOrchestrator:
                 **parsed_dict,
                 "validation": validation_result,
                 "gaps_snapshot": ctx["skill_gaps"],
+                "rag_metadata": ctx["rag_metadata"],
             },
             created_reason=reason,
         )
@@ -293,16 +319,24 @@ class LLMOrchestrator:
 
         proficiencies = self.engine.compute_skill_proficiencies(student.student_id)
         gaps = self.engine.compute_skill_gaps(student, proficiencies)
+        prefs = student.preferences or {}
+        related_resources = self.rag.retrieve_resources(
+            query=f"{user_message}. Goal: {student.target_goal}",
+            skill_ids=[g["skill_id"] for g in gaps[:5]] or None,
+            preferred_formats=self._extract_preferred_formats(prefs),
+            top_k=5,
+        )
 
         state_summary = {
             "student_id": student.student_id,
             "goal": student.target_goal,
             "cgpa": student.cgpa,
             "weekly_hours": student.weekly_hours_available,
-            "constraints": student.preferences or {},
+            "constraints": prefs,
             "top_gaps": gaps[:6],
             "active_plan_version": active_plan.version if active_plan else None,
             "active_plan": active_plan.plan_payload if active_plan else {},
+            "relevant_resources": related_resources,
         }
 
         messages: list[dict[str, str]] = [
@@ -328,4 +362,4 @@ class LLMOrchestrator:
         self.db.commit()
 
         return {"session_id": session_id, "reply": assistant_reply}
-```[cite: 14, 17, 19, 25]
+```[cite: 14, 17]

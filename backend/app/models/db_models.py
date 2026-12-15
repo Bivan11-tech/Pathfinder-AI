@@ -1,10 +1,21 @@
+import os
 from datetime import datetime, timezone
+from pgvector.sqlalchemy import Vector
 from sqlalchemy import (
-    Column, Integer, String, Float, Boolean, Text, ForeignKey, DateTime, JSON
+    Boolean,
+    Column,
+    DateTime,
+    Float,
+    ForeignKey,
+    Integer,
+    JSON,
+    String,
+    Text,
 )
 from sqlalchemy.orm import relationship
-from pgvector.sqlalchemy import Vector
 from app.core.database import Base
+
+EMBEDDING_DIM = int(os.getenv("EMBEDDING_DIM", "1536"))
 
 
 def utc_now() -> datetime:
@@ -23,7 +34,7 @@ class Course(Base):
     course_type = Column(String(50), nullable=False)
     mode = Column(String(20), default="Offline")
     syllabus_text = Column(Text, nullable=False)
-    embedding = Column(Vector(1536), nullable=True)
+    embedding = Column(Vector(EMBEDDING_DIM), nullable=True)
     semester_offered = Column(String(20), nullable=True)
 
     prerequisites = relationship(
@@ -85,7 +96,7 @@ class LearningResource(Base):
     url = Column(String(300), nullable=False)
     estimated_hours = Column(Float, default=5.0)
     difficulty = Column(String(20), default="beginner")
-    embedding = Column(Vector(1536), nullable=True)
+    embedding = Column(Vector(EMBEDDING_DIM), nullable=True)
 
 
 # DYNAMIC
