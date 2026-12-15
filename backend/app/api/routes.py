@@ -20,7 +20,6 @@ from app.services.seed_loader import load_seed_data
 router = APIRouter(prefix="/api", tags=["PathfinderAI"])
 
 
-
 class InitialSkillInput(BaseModel):
     skill_id: str
     proficiency_score: float = Field(..., ge=0.0, le=100.0)
@@ -78,7 +77,6 @@ class AdminStudentUpdateRequest(BaseModel):
     replan: bool = True
 
 
-
 def _get_student_or_404(db: Session, student_id: str) -> Student:
     student = db.query(Student).filter(Student.student_id == student_id).first()
     if not student:
@@ -86,6 +84,12 @@ def _get_student_or_404(db: Session, student_id: str) -> Student:
     return student
 
 
+def _extract_completed_codes(student: Student) -> list[str]:
+    raw = student.completed_courses or []
+    return [
+        item["code"] if isinstance(item, dict) and "code" in item else str(item)
+        for item in raw
+    ]
 
 
 @router.get("/health")
@@ -95,8 +99,6 @@ def health_check():
         "llm_configured": bool(settings.LLM_API_KEY),
         "model": settings.LLM_MODEL,
     }
-
-
 
 
 @router.post("/students/onboard")
@@ -141,7 +143,7 @@ def onboard_student(payload: OnboardStudentRequest, db: Session = Depends(get_db
     engine = DeterministicEngine(db)
     proficiencies = engine.compute_skill_proficiencies(student.student_id)
     gaps = engine.compute_skill_gaps(student, proficiencies)
-    eligible_courses = engine.get_eligible_courses(student)
+    eligible_courses = engine.get_eligible_courses(student, _extract_completed_codes(student))
 
     return {
         "student_id": student.student_id,
@@ -208,11 +210,9 @@ def submit_diagnostic(
     )
     return {
         "student_id": student.student_id,
-        "plan_version": getattr(plan, "version", 1),
-        "plan": getattr(plan, "plan_payload", plan),
+        "plan_version": plan["version"],
+        "plan": plan["payload"],
     }
-
-
 
 
 @router.get("/students/{student_id}/plan")
@@ -231,10 +231,11 @@ def get_student_plan(
 
     if not plan:
         orchestrator = LLMOrchestrator(db)
-        plan = orchestrator.generate_validated_plan(
+        orchestrator.generate_validated_plan(
             student=student,
             reason="On-demand baseline plan generation",
         )
+        plan = query.filter(LearningPlan.is_active.is_(True)).order_by(LearningPlan.version.desc()).first()
 
     all_versions = [
         {
@@ -267,9 +268,9 @@ def regenerate_student_plan(
     plan = orchestrator.generate_validated_plan(student=student, reason=reason)
     return {
         "student_id": student.student_id,
-        "version": plan.version,
-        "created_reason": plan.created_reason,
-        "plan_payload": plan.plan_payload,
+        "version": plan["version"],
+        "created_reason": plan["created_reason"],
+        "plan_payload": plan["payload"],
     }
 
 
@@ -286,15 +287,13 @@ def ingest_signal(
         skill_id=payload.skill_id,
         score=payload.score,
         signal_type=payload.signal_type,
-        new_target_goal=payload.new_target_goal,
-        notes=payload.notes,
+        new_goal=payload.new_target_goal,
+        notes=payload.notes or "",
     )
     return {
         "student_id": student.student_id,
         "adaptation": result,
     }
-
-
 
 
 @router.post("/chat/{student_id}")
@@ -334,8 +333,6 @@ def chat_with_buddy(
             for m in reversed(history)
         ],
     }
-
-
 
 
 @router.get("/admin/students/{student_id}")
@@ -382,7 +379,7 @@ def admin_update_student(
             student=student,
             reason="Admin profile/constraint update",
         )
-        plan_version = plan.version
+        plan_version = plan["version"]
 
     return {
         "student_id": student.student_id,

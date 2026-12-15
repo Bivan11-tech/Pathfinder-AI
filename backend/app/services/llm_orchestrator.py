@@ -2,7 +2,7 @@ import json
 import os
 from typing import Any, Optional
 from litellm import completion, embedding
-from pydantic import BaseModel, Field, ValidationError
+from pydantic import BaseModel, Field, ValidationError, field_validator
 from sqlalchemy.orm import Session
 
 from app.core.config import settings
@@ -35,6 +35,18 @@ class GeneratedPlanPayload(BaseModel):
     readiness_notes: str
     mismatches_and_tradeoffs: list[str] = []
     semesters: list[SemesterPlan] = []
+
+    @field_validator("mismatches_and_tradeoffs", mode="before")
+    @classmethod
+    def _coerce_mismatches_to_list(cls, v: Any) -> list[str]:
+        if v is None:
+            return []
+        if isinstance(v, str):
+            stripped = v.strip()
+            return [stripped] if stripped else []
+        if isinstance(v, list):
+            return [str(item) for item in v if item is not None]
+        return [str(v)]
 
 
 class LLMOrchestrator:
@@ -113,7 +125,13 @@ class LLMOrchestrator:
     def _build_student_context(self, student: Student) -> dict[str, Any]:
         proficiencies = self.engine.compute_skill_proficiencies(student.student_id)
         gaps = self.engine.compute_skill_gaps(student, proficiencies)
-        eligible_courses = self.engine.get_eligible_courses(student)
+
+        raw_completed = student.completed_courses or []
+        completed_codes = [
+            item["code"] if isinstance(item, dict) and "code" in item else str(item)
+            for item in raw_completed
+        ]
+        eligible_courses = self.engine.get_eligible_courses(student, completed_codes)
 
         allowed_codes = {c.course_code for c in eligible_courses}
         gap_skill_ids = [g["skill_id"] for g in gaps]
@@ -310,7 +328,7 @@ class LLMOrchestrator:
         )
         history = (
             self.db.query(ChatMessage)
-            .filter(ChatMessage.session_id == session_id)
+            .filter(ChatMessage.student_id == student.student_id)
             .order_by(ChatMessage.id.desc())
             .limit(8)
             .all()
@@ -329,6 +347,7 @@ class LLMOrchestrator:
 
         state_summary = {
             "student_id": student.student_id,
+            "session_id": session_id,
             "goal": student.target_goal,
             "cgpa": student.cgpa,
             "weekly_hours": student.weekly_hours_available,
@@ -357,9 +376,8 @@ class LLMOrchestrator:
 
         assistant_reply = self._call_llm(messages=messages, temperature=0.3, json_mode=False)
 
-        self.db.add(ChatMessage(session_id=session_id, student_id=student.student_id, role="user", content=user_message))
-        self.db.add(ChatMessage(session_id=session_id, student_id=student.student_id, role="assistant", content=assistant_reply))
+        self.db.add(ChatMessage(student_id=student.student_id, role="user", content=user_message))
+        self.db.add(ChatMessage(student_id=student.student_id, role="assistant", content=assistant_reply))
         self.db.commit()
 
         return {"session_id": session_id, "reply": assistant_reply}
-```[cite: 14, 17]

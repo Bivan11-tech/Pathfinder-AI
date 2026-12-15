@@ -6,11 +6,12 @@ from sqlalchemy.orm import Session
 from app.core.config import settings
 from app.models.db_models import Course, CourseSkillMap, LearningResource
 
+
 class RAGEngine:
     def __init__(self, db: Session):
         self.db = db
         self.embedding_model = settings.EMBEDDING_MODEL
-        self.api_key = settings.LLM_MODEL or None
+        self.api_key = settings.LLM_API_KEY or None
         self.api_base = settings.LLM_API_BASE or None
 
     def _is_postgres(self) -> bool:
@@ -33,6 +34,8 @@ class RAGEngine:
         return [item["embedding"] for item in resp.data]
 
     def embed_query(self, query: str) -> list[float]:
+        if not query or not query.strip():
+            return []
         vectors = self.embed_texts([query])
         return vectors[0] if vectors else []
 
@@ -78,10 +81,10 @@ class RAGEngine:
         }
 
     def retrieve_courses(
-            self,
-            query: str,
-            top_k: int = 8,
-            allowed_course_codes: Optional[set[str]] = None,
+        self,
+        query: str,
+        top_k: int = 8,
+        allowed_course_codes: Optional[set[str]] = None,
     ) -> list[dict[str, Any]]:
         if allowed_course_codes is not None and len(allowed_course_codes) == 0:
             return []
@@ -126,18 +129,18 @@ class RAGEngine:
 
                 return [dict(r) for r in rows]
 
-            courses =self.db.query(Course).all()
-            if allowed_course_codes is not None:
-                courses = [c for c in courses if c.course_code in allowed_course_codes]
+        courses = self.db.query(Course).all()
+        if allowed_course_codes is not None:
+            courses = [c for c in courses if c.course_code in allowed_course_codes]
 
-            terms={t.lower() for t in query.split() if len(t) > 2}
-            scored: list[tuple[int, Course]] = []
-            for c in courses:
-                haystack = f"{c.course_code} {c.title} {c.course_type} {c.syllabus_text or ''}".lower()
-                overlap = sum(1 for t in terms if t in haystack)
-                scored.append((overlap, c))
+        terms = {t.lower() for t in query.split() if len(t) > 2}
+        scored: list[tuple[int, Course]] = []
+        for c in courses:
+            haystack = f"{c.course_code} {c.title} {c.course_type} {c.syllabus_text or ''}".lower()
+            overlap = sum(1 for t in terms if t in haystack)
+            scored.append((overlap, c))
 
-            scored.sort(key=lambda item: item[0], reverse=True)
+        scored.sort(key=lambda item: item[0], reverse=True)
         return [
             {
                 "course_code": c.course_code,
@@ -160,7 +163,6 @@ class RAGEngine:
         preferred_formats: Optional[list[str]] = None,
         top_k: int = 10,
     ) -> list[dict[str, Any]]:
-        
         if self._is_postgres():
             has_embeddings = (
                 self.db.query(LearningResource.resource_id)
@@ -207,7 +209,13 @@ class RAGEngine:
                     pref_lower = {p.lower() for p in preferred_formats}
                     results.sort(
                         key=lambda r: (
-                            1 if any(p in (r.get("source_type") or "").lower() or p in (r.get("title") or "").lower() for p in pref_lower) else 0,
+                            1
+                            if any(
+                                p in (r.get("source_type") or "").lower()
+                                or p in (r.get("title") or "").lower()
+                                for p in pref_lower
+                            )
+                            else 0,
                             r.get("similarity") or 0.0,
                         ),
                         reverse=True,
