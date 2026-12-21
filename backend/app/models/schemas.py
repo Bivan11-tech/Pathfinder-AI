@@ -1,0 +1,105 @@
+from datetime import datetime
+from typing import Any
+from pydantic import BaseModel, ConfigDict, EmailStr, Field
+
+
+# --- Auth Schemas ---
+
+class RegisterRequest(BaseModel):
+    email: EmailStr
+    password: str = Field(..., min_length=8, max_length=128)
+
+
+class LoginRequest(BaseModel):
+    email: EmailStr
+    password: str = Field(..., min_length=1, max_length=128)
+
+
+class RefreshTokenRequest(BaseModel):
+    refresh_token: str = Field(..., min_length=1)
+
+
+class LogoutRequest(BaseModel):
+    refresh_token: str | None = None
+
+
+class TokenResponse(BaseModel):
+    access_token: str
+    refresh_token: str
+    token_type: str = "bearer"
+    expires_in: int
+
+
+class UserResponse(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    user_id: str
+    email: str
+    role: str
+    is_active: bool
+    student_id: str | None = None
+    created_at: datetime | None = None
+
+
+class AuthResponse(BaseModel):
+    user: UserResponse
+    tokens: TokenResponse
+
+
+# --- Existing API Schemas ---
+
+class InitialSkillInput(BaseModel):
+    skill_id: str
+    proficiency_score: float = Field(..., ge=0.0, le=100.0)
+    source_type: str = "self_declared"
+
+
+class OnboardStudentRequest(BaseModel):
+    student_id: str
+    name: str
+    branch: str
+    current_year: int = Field(..., ge=1, le=5)
+    current_semester: int = Field(..., ge=1, le=10)
+    cgpa: float = Field(..., ge=0.0, le=10.0)
+    completed_courses: list[str] = Field(default_factory=list)
+    target_goal: str = "SDE"
+    declared_interests: list[str] = Field(default_factory=list)
+    weekly_hours_available: float = Field(default=12.0, gt=0.0)
+    constraints: dict[str, Any] = Field(default_factory=dict)
+    preferences: dict[str, Any] = Field(default_factory=dict)
+    initial_skills: list[InitialSkillInput] = Field(default_factory=list)
+
+
+class DiagnosticAnswer(BaseModel):
+    skill_id: str
+    score: float = Field(..., ge=0.0, le=100.0)
+
+
+class DiagnosticSubmitRequest(BaseModel):
+    answers: list[DiagnosticAnswer]
+
+
+class SignalRequest(BaseModel):
+    skill_id: str
+    score: float = Field(..., ge=0.0, le=100.0)
+    signal_type: str = "quiz_score"
+    new_target_goal: str | None = None
+    notes: str | None = None
+
+
+class ChatRequest(BaseModel):
+    session_id: str | None = None
+    message: str = Field(..., min_length=1)
+
+
+class AdminStudentUpdateRequest(BaseModel):
+    name: str | None = None
+    branch: str | None = None
+    current_year: int | None = None
+    current_semester: int | None = None
+    cgpa: float | None = None
+    target_goal: str | None = None
+    weekly_hours_available: float | None = None
+    completed_courses: list[str] | None = None
+    preferences: dict[str, Any] | None = None
+    replan: bool = True

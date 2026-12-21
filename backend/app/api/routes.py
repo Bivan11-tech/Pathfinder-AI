@@ -1,16 +1,29 @@
 from datetime import datetime, timezone
-from typing import Any
-from fastapi import APIRouter, Depends, HTTPException, Query
-from pydantic import BaseModel, Field
+from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
+from sqlalchemy import text
 from sqlalchemy.orm import Session
 
 from app.core.config import settings
 from app.core.database import get_db
+from app.core.dependencies import (
+    get_authorized_student,
+    get_current_user,
+    require_admin,
+)
+from app.core.limiter import limiter
 from app.models.db_models import (
     ChatMessage,
     LearningPlan,
     Student,
     StudentSkillEvidence,
+    User,
+)
+from app.models.schemas import (
+    AdminStudentUpdateRequest,
+    ChatRequest,
+    DiagnosticSubmitRequest,
+    OnboardStudentRequest,
+    SignalRequest,
 )
 from app.services.deterministic_engine import DeterministicEngine
 from app.services.llm_orchestrator import LLMOrchestrator
@@ -18,63 +31,6 @@ from app.services.rag_engine import RAGEngine
 from app.services.seed_loader import load_seed_data
 
 router = APIRouter(prefix="/api", tags=["PathfinderAI"])
-
-
-class InitialSkillInput(BaseModel):
-    skill_id: str
-    proficiency_score: float = Field(..., ge=0.0, le=100.0)
-    source_type: str = "self_declared"
-
-
-class OnboardStudentRequest(BaseModel):
-    student_id: str
-    name: str
-    branch: str
-    current_year: int = Field(..., ge=1, le=5)
-    current_semester: int = Field(..., ge=1, le=10)
-    cgpa: float = Field(..., ge=0.0, le=10.0)
-    completed_courses: list[str] = Field(default_factory=list)
-    target_goal: str = "SDE"
-    declared_interests: list[str] = Field(default_factory=list)
-    weekly_hours_available: float = Field(default=12.0, gt=0.0)
-    constraints: dict[str, Any] = Field(default_factory=dict)
-    preferences: dict[str, Any] = Field(default_factory=dict)
-    initial_skills: list[InitialSkillInput] = Field(default_factory=list)
-
-
-class DiagnosticAnswer(BaseModel):
-    skill_id: str
-    score: float = Field(..., ge=0.0, le=100.0)
-
-
-class DiagnosticSubmitRequest(BaseModel):
-    answers: list[DiagnosticAnswer]
-
-
-class SignalRequest(BaseModel):
-    skill_id: str
-    score: float = Field(..., ge=0.0, le=100.0)
-    signal_type: str = "quiz_score"
-    new_target_goal: str | None = None
-    notes: str | None = None
-
-
-class ChatRequest(BaseModel):
-    session_id: str | None = None
-    message: str = Field(..., min_length=1)
-
-
-class AdminStudentUpdateRequest(BaseModel):
-    name: str | None = None
-    branch: str | None = None
-    current_year: int | None = None
-    current_semester: int | None = None
-    cgpa: float | None = None
-    target_goal: str | None = None
-    weekly_hours_available: float | None = None
-    completed_courses: list[str] | None = None
-    preferences: dict[str, Any] | None = None
-    replan: bool = True
 
 
 def _get_student_or_404(db: Session, student_id: str) -> Student:
@@ -93,22 +49,45 @@ def _extract_completed_codes(student: Student) -> list[str]:
 
 
 @router.get("/health")
-def health_check():
+def health_check(db: Session = Depends(get_db)):
+    try:
+        db.execute(text("SELECT 1"))
+        db_ok = True
+    except Exception:
+        db_ok = False
+    llm_configured = bool(settings.LLM_API_KEY)
+    overall = "ok" if db_ok else "degraded"
     return {
-        "status": "ok",
-        "llm_configured": bool(settings.LLM_API_KEY),
+        "status": overall,
+        "database_connected": db_ok,
+        "llm_configured": llm_configured,
+        "llm_status": "configured" if llm_configured else "not_configured",
         "model": settings.LLM_MODEL,
+        "environment": settings.ENVIRONMENT,
     }
 
 
-@router.post("/students/onboard")
-def onboard_student(payload: OnboardStudentRequest, db: Session = Depends(get_db)):
+@router.post("/students/onboard", status_code=status.HTTP_201_CREATED)
+def onboard_student(
+    payload: OnboardStudentRequest,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    if current_user.role != "admin":
+        already_linked = db.query(Student).filter(Student.user_id == current_user.user_id).first()
+        if already_linked:
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail="This account already has a student profile.",
+            )
+
     existing = db.query(Student).filter(Student.student_id == payload.student_id).first()
     if existing:
         raise HTTPException(status_code=409, detail=f"Student '{payload.student_id}' already exists")
 
     student = Student(
         student_id=payload.student_id,
+        user_id=current_user.user_id if current_user.role != "admin" else None,
         name=payload.name,
         branch=payload.branch,
         current_year=payload.current_year,
@@ -155,8 +134,10 @@ def onboard_student(payload: OnboardStudentRequest, db: Session = Depends(get_db
 
 
 @router.get("/students/{student_id}/diagnostic")
-def get_diagnostic_quiz(student_id: str, db: Session = Depends(get_db)):
-    student = _get_student_or_404(db, student_id)
+def get_diagnostic_quiz(
+    student: Student = Depends(get_authorized_student),
+    db: Session = Depends(get_db),
+):
     engine = DeterministicEngine(db)
     proficiencies = engine.compute_skill_proficiencies(student.student_id)
     gaps = engine.compute_skill_gaps(student, proficiencies)
@@ -183,13 +164,13 @@ def get_diagnostic_quiz(student_id: str, db: Session = Depends(get_db)):
 
 
 @router.post("/students/{student_id}/diagnostic/submit")
+@limiter.limit(settings.AI_RATE_LIMIT)
 def submit_diagnostic(
-    student_id: str,
+    request: Request,
     payload: DiagnosticSubmitRequest,
+    student: Student = Depends(get_authorized_student),
     db: Session = Depends(get_db),
 ):
-    student = _get_student_or_404(db, student_id)
-
     for ans in payload.answers:
         db.add(
             StudentSkillEvidence(
@@ -217,12 +198,10 @@ def submit_diagnostic(
 
 @router.get("/students/{student_id}/plan")
 def get_student_plan(
-    student_id: str,
     version: int | None = Query(default=None),
+    student: Student = Depends(get_authorized_student),
     db: Session = Depends(get_db),
 ):
-    student = _get_student_or_404(db, student_id)
-
     query = db.query(LearningPlan).filter(LearningPlan.student_id == student.student_id)
     if version is not None:
         plan = query.filter(LearningPlan.version == version).first()
@@ -258,12 +237,13 @@ def get_student_plan(
 
 
 @router.post("/students/{student_id}/plan/generate")
+@limiter.limit(settings.AI_RATE_LIMIT)
 def regenerate_student_plan(
-    student_id: str,
+    request: Request,
     reason: str = "Manual plan regeneration",
+    student: Student = Depends(get_authorized_student),
     db: Session = Depends(get_db),
 ):
-    student = _get_student_or_404(db, student_id)
     orchestrator = LLMOrchestrator(db)
     plan = orchestrator.generate_validated_plan(student=student, reason=reason)
     return {
@@ -275,12 +255,13 @@ def regenerate_student_plan(
 
 
 @router.post("/students/{student_id}/signals")
+@limiter.limit(settings.AI_RATE_LIMIT)
 def ingest_signal(
-    student_id: str,
+    request: Request,
     payload: SignalRequest,
+    student: Student = Depends(get_authorized_student),
     db: Session = Depends(get_db),
 ):
-    student = _get_student_or_404(db, student_id)
     orchestrator = LLMOrchestrator(db)
     result = orchestrator.adapt_from_signal(
         student=student,
@@ -297,12 +278,13 @@ def ingest_signal(
 
 
 @router.post("/chat/{student_id}")
+@limiter.limit(settings.AI_RATE_LIMIT)
 def chat_with_buddy(
-    student_id: str,
+    request: Request,
     payload: ChatRequest,
+    student: Student = Depends(get_authorized_student),
     db: Session = Depends(get_db),
 ):
-    student = _get_student_or_404(db, student_id)
     session_id = payload.session_id or f"session_{student.student_id}"
 
     orchestrator = LLMOrchestrator(db)
@@ -336,7 +318,11 @@ def chat_with_buddy(
 
 
 @router.get("/admin/students/{student_id}")
-def admin_get_student(student_id: str, db: Session = Depends(get_db)):
+def admin_get_student(
+    student_id: str,
+    _admin: User = Depends(require_admin),
+    db: Session = Depends(get_db),
+):
     student = _get_student_or_404(db, student_id)
     engine = DeterministicEngine(db)
     proficiencies = engine.compute_skill_proficiencies(student.student_id)
@@ -344,6 +330,7 @@ def admin_get_student(student_id: str, db: Session = Depends(get_db)):
     return {
         "student": {
             "student_id": student.student_id,
+            "user_id": student.user_id,
             "name": student.name,
             "branch": student.branch,
             "current_year": student.current_year,
@@ -363,6 +350,7 @@ def admin_get_student(student_id: str, db: Session = Depends(get_db)):
 def admin_update_student(
     student_id: str,
     payload: AdminStudentUpdateRequest,
+    _admin: User = Depends(require_admin),
     db: Session = Depends(get_db),
 ):
     student = _get_student_or_404(db, student_id)
@@ -389,7 +377,10 @@ def admin_update_student(
 
 
 @router.post("/admin/reset")
-def admin_reset_database(db: Session = Depends(get_db)):
+def admin_reset_database(
+    _admin: User = Depends(require_admin),
+    db: Session = Depends(get_db),
+):
     load_seed_data(db, force_reset=True)
     if settings.LLM_API_KEY:
         try:

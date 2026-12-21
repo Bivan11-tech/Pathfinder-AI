@@ -2,7 +2,11 @@ import json
 import types
 from fastapi.testclient import TestClient
 
-from tests.test_orchestration_and_api import _build_test_app_and_db, _valid_plan_json
+from tests.test_orchestration_and_api import (
+    _auth_headers,
+    _build_test_app_and_db,
+    _valid_plan_json,
+)
 from app.models.db_models import ChatMessage, LearningPlan, StudentSkillEvidence
 import app.services.llm_orchestrator as orch_module
 
@@ -30,8 +34,10 @@ def test_full_adaptation_and_chat_persistence(monkeypatch):
 
     monkeypatch.setattr(orch_module, "completion", fake_completion)
 
+    headers = _auth_headers("usr_s1024", "student")
+
     # 1. Generate v1 plan
-    gen_resp = client.post("/api/students/S1024/plan/generate?reason=Baseline")
+    gen_resp = client.post("/api/students/S1024/plan/generate?reason=Baseline", headers=headers)
     assert gen_resp.status_code == 200
     assert gen_resp.json()["version"] == 1
 
@@ -44,6 +50,7 @@ def test_full_adaptation_and_chat_persistence(monkeypatch):
             "signal_type": "quiz_score",
             "notes": "Strong mock test",
         },
+        headers=headers,
     )
     assert high_resp.status_code == 200
 
@@ -57,13 +64,22 @@ def test_full_adaptation_and_chat_persistence(monkeypatch):
             "new_target_goal": "Software engineering role after graduation",
             "notes": "Needs SQL practice",
         },
+        headers=headers,
     )
     assert low_resp.status_code == 200
 
     # 4. Multi-turn chat persistence
     session_id = "sess_s1024_e2e"
-    c1 = client.post("/api/chat/S1024", json={"session_id": session_id, "message": "Why CS201?"})
-    c2 = client.post("/api/chat/S1024", json={"session_id": session_id, "message": "Can I add 30 credits?"})
+    c1 = client.post(
+        "/api/chat/S1024",
+        json={"session_id": session_id, "message": "Why CS201?"},
+        headers=headers,
+    )
+    c2 = client.post(
+        "/api/chat/S1024",
+        json={"session_id": session_id, "message": "Can I add 30 credits?"},
+        headers=headers,
+    )
     assert c1.status_code == 200
     assert c2.status_code == 200
 

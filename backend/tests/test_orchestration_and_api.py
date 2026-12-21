@@ -7,8 +7,11 @@ from sqlalchemy.orm import sessionmaker
 from sqlalchemy.pool import StaticPool
 from pgvector.sqlalchemy import Vector
 
+from app.api.auth import router as auth_router
 from app.api.routes import router as api_router
 from app.core.database import Base, get_db
+from app.core.limiter import limiter
+from app.core.security import create_access_token, hash_password
 from app.models.db_models import (
     AcademicRule,
     Course,
@@ -19,10 +22,13 @@ from app.models.db_models import (
     Skill,
     Student,
     StudentSkillEvidence,
+    User,
 )
 from app.services.llm_orchestrator import LLMOrchestrator
 import app.services.llm_orchestrator as orch_module
 from fastapi import FastAPI
+from slowapi import _rate_limit_exceeded_handler
+from slowapi.errors import RateLimitExceeded
 
 
 @compiles(Vector, "sqlite")
@@ -83,8 +89,30 @@ def _build_test_app_and_db():
                 estimated_hours=6.0,
                 difficulty="intermediate",
             ),
+            User(
+                user_id="usr_s1024",
+                email="s1024@example.edu",
+                password_hash=hash_password("StrongPass123!"),
+                role="student",
+                is_active=True,
+            ),
+            User(
+                user_id="usr_s2048",
+                email="s2048@example.edu",
+                password_hash=hash_password("StrongPass123!"),
+                role="student",
+                is_active=True,
+            ),
+            User(
+                user_id="usr_admin",
+                email="admin@example.edu",
+                password_hash=hash_password("AdminPass123!"),
+                role="admin",
+                is_active=True,
+            ),
             Student(
                 student_id="S1024",
+                user_id="usr_s1024",
                 name="Aarav Sharma",
                 branch="Chemical Engineering",
                 current_year=3,
@@ -96,6 +124,21 @@ def _build_test_app_and_db():
                 weekly_hours_available=8.0,
                 constraints={"open_electives_remaining": 2, "credit_headroom_next_sem": 6},
                 preferences={"formats": ["hands-on coding problems"]},
+            ),
+            Student(
+                student_id="S2048",
+                user_id="usr_s2048",
+                name="Diya Verma",
+                branch="CSE",
+                current_year=2,
+                current_semester=4,
+                cgpa=8.5,
+                completed_courses=[{"code": "CS101", "grade": "A"}],
+                target_goal="SDE",
+                declared_interests=["systems"],
+                weekly_hours_available=10.0,
+                constraints={},
+                preferences={},
             ),
             StudentSkillEvidence(
                 student_id="S1024",
@@ -110,6 +153,9 @@ def _build_test_app_and_db():
     seed_db.close()
 
     app = FastAPI()
+    app.state.limiter = limiter
+    app.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)
+    app.include_router(auth_router)
     app.include_router(api_router)
 
     def override_get_db():
@@ -121,6 +167,11 @@ def _build_test_app_and_db():
 
     app.dependency_overrides[get_db] = override_get_db
     return app, SessionLocal
+
+
+def _auth_headers(user_id: str = "usr_s1024", role: str = "student") -> dict[str, str]:
+    token, _ = create_access_token(subject=user_id, role=role)
+    return {"Authorization": f"Bearer {token}"}
 
 
 def _valid_plan_json() -> str:

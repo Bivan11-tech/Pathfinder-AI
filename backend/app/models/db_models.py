@@ -1,4 +1,5 @@
 import os
+import uuid
 from datetime import datetime, timezone
 from pgvector.sqlalchemy import Vector
 from sqlalchemy import (
@@ -101,10 +102,41 @@ class LearningResource(Base):
 
 # DYNAMIC
 
+class User(Base):
+    __tablename__ = "users"
+
+    user_id = Column(String(50), primary_key=True, index=True, default=lambda: f"usr_{uuid.uuid4().hex[:16]}")
+    email = Column(String(255), unique=True, index=True, nullable=False)
+    password_hash = Column(String(255), nullable=False)
+    role = Column(String(20), nullable=False, default="student")
+    is_active = Column(Boolean, nullable=False, default=True)
+    created_at = Column(DateTime(timezone=True), default=utc_now, nullable=False)
+    updated_at = Column(DateTime(timezone=True), default=utc_now, onupdate=utc_now, nullable=False)
+
+    student = relationship("Student", back_populates="user", uselist=False)
+    refresh_tokens = relationship("RefreshToken", back_populates="user", cascade="all, delete-orphan")
+
+
+class RefreshToken(Base):
+    __tablename__ = "refresh_tokens"
+
+    id = Column(Integer, primary_key=True, autoincrement=True)
+    user_id = Column(String(50), ForeignKey("users.user_id", ondelete="CASCADE"), nullable=False, index=True)
+    token_jti = Column(String(64), unique=True, nullable=False, index=True)
+    token_hash = Column(String(64), unique=True, nullable=False)
+    expires_at = Column(DateTime(timezone=True), nullable=False)
+    revoked = Column(Boolean, nullable=False, default=False)
+    revoked_at = Column(DateTime(timezone=True), nullable=True)
+    created_at = Column(DateTime(timezone=True), default=utc_now, nullable=False)
+
+    user = relationship("User", back_populates="refresh_tokens")
+
+
 class Student(Base):
     __tablename__ = "students"
 
     student_id = Column(String(50), primary_key=True, index=True)
+    user_id = Column(String(50), ForeignKey("users.user_id", ondelete="SET NULL"), unique=True, nullable=True, index=True)
     name = Column(String(100), nullable=False)
     branch = Column(String(50), nullable=False)
     current_year = Column(Integer, nullable=False)
@@ -117,6 +149,7 @@ class Student(Base):
     constraints = Column(JSON, default=dict)
     preferences = Column(JSON, default=dict)
 
+    user = relationship("User", back_populates="student")
     evidences = relationship("StudentSkillEvidence", back_populates="student", cascade="all, delete-orphan")
     plans = relationship("LearningPlan", back_populates="student", cascade="all, delete-orphan")
 
