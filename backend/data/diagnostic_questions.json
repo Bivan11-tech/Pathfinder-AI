@@ -1,0 +1,324 @@
+[
+  {
+    "question_id": "dq_prog_01",
+    "skill_id": "prog_fund",
+    "question_text": "What is the base case required for a recursive function to terminate?",
+    "question_type": "mcq",
+    "options": [
+      "A condition that stops further recursive calls",
+      "A global loop counter",
+      "A try/except block around the return statement",
+      "A second recursive call inside the else branch"
+    ],
+    "correct_answer": "A condition that stops further recursive calls",
+    "explanation": "Without a base case that returns directly, recursion continues until the call stack overflows.",
+    "difficulty": "beginner",
+    "marks": 1.0,
+    "is_active": true
+  },
+  {
+    "question_id": "dq_prog_02",
+    "skill_id": "prog_fund",
+    "question_text": "What happens when an immutable object (like a Python tuple or string) is passed into a function and 'modified' via reassignment?",
+    "question_type": "mcq",
+    "options": [
+      "A new object is created locally; the caller's object stays unchanged",
+      "The caller's object is mutated in place",
+      "A runtime TypeError is always raised",
+      "Both caller and callee point to None"
+    ],
+    "correct_answer": "A new object is created locally; the caller's object stays unchanged",
+    "explanation": "Reassigning a parameter binds the local name to a new object without mutating the caller's reference.",
+    "difficulty": "intermediate",
+    "marks": 2.0,
+    "is_active": true
+  },
+  {
+    "question_id": "dq_prog_03",
+    "skill_id": "prog_fund",
+    "question_text": "What is the space complexity of the standard non-tail-call recursive Fibonacci implementation `fib(n) = fib(n-1) + fib(n-2)`?",
+    "question_type": "mcq",
+    "options": ["O(n)", "O(1)", "O(2^n)", "O(log n)"],
+    "correct_answer": "O(n)",
+    "explanation": "Although time complexity is O(2^n), maximum call-stack depth at any moment is n.",
+    "difficulty": "advanced",
+    "marks": 3.0,
+    "is_active": true
+  },
+  {
+    "question_id": "dq_disc_01",
+    "skill_id": "discrete_math",
+    "question_text": "By De Morgan's law, `NOT (A AND B)` is logically equivalent to which expression?",
+    "question_type": "mcq",
+    "options": [
+      "(NOT A) OR (NOT B)",
+      "(NOT A) AND (NOT B)",
+      "A OR (NOT B)",
+      "NOT (A OR B)"
+    ],
+    "correct_answer": "(NOT A) OR (NOT B)",
+    "explanation": "De Morgan's law distributes negation across conjunction by flipping AND to OR.",
+    "difficulty": "beginner",
+    "marks": 1.0,
+    "is_active": true
+  },
+  {
+    "question_id": "dq_disc_02",
+    "skill_id": "discrete_math",
+    "question_text": "How many edges does a connected tree with n vertices always have?",
+    "question_type": "mcq",
+    "options": ["n - 1", "n", "n + 1", "n(n - 1) / 2"],
+    "correct_answer": "n - 1",
+    "explanation": "A tree is a minimally connected acyclic graph, so it always has exactly n - 1 edges.",
+    "difficulty": "intermediate",
+    "marks": 2.0,
+    "is_active": true
+  },
+  {
+    "question_id": "dq_disc_03",
+    "skill_id": "discrete_math",
+    "question_text": "By the Pigeonhole Principle, what is the minimum number of students needed to guarantee at least 3 share the same birth month?",
+    "question_type": "mcq",
+    "options": ["25", "24", "13", "36"],
+    "correct_answer": "25",
+    "explanation": "With 12 months, 2 * 12 = 24 students can have at most 2 per month; the 25th forces a 3rd.",
+    "difficulty": "advanced",
+    "marks": 3.0,
+    "is_active": true
+  },
+  {
+    "question_id": "dq_dsa_01",
+    "skill_id": "dsa",
+    "question_text": "What is the worst-case time complexity of binary search on a sorted array of n elements?",
+    "question_type": "mcq",
+    "options": ["O(log n)", "O(n)", "O(n log n)", "O(1)"],
+    "correct_answer": "O(log n)",
+    "explanation": "Binary search halves the remaining search space on every comparison.",
+    "difficulty": "beginner",
+    "marks": 1.0,
+    "is_active": true
+  },
+  {
+    "question_id": "dq_dsa_02",
+    "skill_id": "dsa",
+    "question_text": "Which data structure is used to implement Breadth-First Search (BFS) on a graph?",
+    "question_type": "mcq",
+    "options": ["Queue", "Stack", "Priority Queue", "Disjoint Set Union"],
+    "correct_answer": "Queue",
+    "explanation": "BFS explores vertices level by level in FIFO order, which requires a queue.",
+    "difficulty": "intermediate",
+    "marks": 2.0,
+    "is_active": true
+  },
+  {
+    "question_id": "dq_dsa_03",
+    "skill_id": "dsa",
+    "question_text": "When does Dijkstra's shortest-path algorithm fail to guarantee the optimal answer?",
+    "question_type": "mcq",
+    "options": [
+      "When the graph contains negative edge weights",
+      "When the graph is directed",
+      "When the graph contains cycles with positive weights",
+      "When vertices have more than two outgoing edges"
+    ],
+    "correct_answer": "When the graph contains negative edge weights",
+    "explanation": "Dijkstra assumes settling a minimum-distance node is final, which breaks when negative edges can reduce distances later.",
+    "difficulty": "advanced",
+    "marks": 3.0,
+    "is_active": true
+  },
+  {
+    "question_id": "dq_db_01",
+    "skill_id": "databases",
+    "question_text": "Which SQL clause filters grouped rows AFTER aggregation?",
+    "question_type": "mcq",
+    "options": ["HAVING", "WHERE", "ORDER BY", "DISTINCT"],
+    "correct_answer": "HAVING",
+    "explanation": "WHERE filters rows before grouping; HAVING filters groups after GROUP BY aggregation.",
+    "difficulty": "beginner",
+    "marks": 1.0,
+    "is_active": true
+  },
+  {
+    "question_id": "dq_db_02",
+    "skill_id": "databases",
+    "question_text": "Which ACID property ensures that a committed transaction persists even after a system crash?",
+    "question_type": "mcq",
+    "options": ["Durability", "Atomicity", "Consistency", "Isolation"],
+    "correct_answer": "Durability",
+    "explanation": "Durability guarantees committed changes survive power loss or crashes, typically via write-ahead logging.",
+    "difficulty": "intermediate",
+    "marks": 2.0,
+    "is_active": true
+  },
+  {
+    "question_id": "dq_db_03",
+    "skill_id": "databases",
+    "question_text": "Why do relational databases typically use B+ trees rather than standard hash indexes for primary range queries?",
+    "question_type": "mcq",
+    "options": [
+      "B+ trees maintain sorted order in linked leaf nodes for efficient range scans",
+      "Hash indexes cannot store integer keys",
+      "B+ trees always use O(1) point lookups",
+      "Hash indexes do not support equality predicates"
+    ],
+    "correct_answer": "B+ trees maintain sorted order in linked leaf nodes for efficient range scans",
+    "explanation": "B+ tree leaves are sorted and linked sequentially, making BETWEEN/< / > queries fast.",
+    "difficulty": "advanced",
+    "marks": 3.0,
+    "is_active": true
+  },
+  {
+    "question_id": "dq_os_01",
+    "skill_id": "os",
+    "question_text": "What distinguishes a thread from a process in most modern operating systems?",
+    "question_type": "mcq",
+    "options": [
+      "Threads within the same process share the same address space",
+      "Processes share the same call stack",
+      "Threads cannot run concurrently on multi-core CPUs",
+      "Processes have no file descriptor table"
+    ],
+    "correct_answer": "Threads within the same process share the same address space",
+    "explanation": "Threads share heap, code, and global data of their parent process while keeping separate stacks and registers.",
+    "difficulty": "beginner",
+    "marks": 1.0,
+    "is_active": true
+  },
+  {
+    "question_id": "dq_os_02",
+    "skill_id": "os",
+    "question_text": "Which of the following is NOT one of the four Coffman conditions necessary for deadlock?",
+    "question_type": "mcq",
+    "options": [
+      "Preemption enabled",
+      "Mutual exclusion",
+      "Hold and wait",
+      "Circular wait"
+    ],
+    "correct_answer": "Preemption enabled",
+    "explanation": "Deadlock requires NO preemption alongside mutual exclusion, hold and wait, and circular wait.",
+    "difficulty": "intermediate",
+    "marks": 2.0,
+    "is_active": true
+  },
+  {
+    "question_id": "dq_os_03",
+    "skill_id": "os",
+    "question_text": "What problem does a Translation Lookaside Buffer (TLB) solve?",
+    "question_type": "mcq",
+    "options": [
+      "It caches recent virtual-to-physical page translations to speed up address lookup",
+      "It replaces secondary disk storage for swap files",
+      "It prevents race conditions between kernel threads",
+      "It compresses executable binaries in RAM"
+    ],
+    "correct_answer": "It caches recent virtual-to-physical page translations to speed up address lookup",
+    "explanation": "The TLB is a fast hardware cache avoiding repeated page-table walks in main memory.",
+    "difficulty": "advanced",
+    "marks": 3.0,
+    "is_active": true
+  },
+  {
+    "question_id": "dq_la_01",
+    "skill_id": "linear_alg",
+    "question_text": "When is a square matrix A invertible (non-singular)?",
+    "question_type": "mcq",
+    "options": [
+      "When det(A) is non-zero",
+      "When all entries of A are positive",
+      "When A is symmetric",
+      "When the trace of A equals 1"
+    ],
+    "correct_answer": "When det(A) is non-zero",
+    "explanation": "A square matrix is invertible iff its determinant is non-zero (equivalently, it has full rank).",
+    "difficulty": "beginner",
+    "marks": 1.0,
+    "is_active": true
+  },
+  {
+    "question_id": "dq_la_02",
+    "skill_id": "linear_alg",
+    "question_text": "If `A v = lambda v` for a non-zero vector v, what are `lambda` and `v` called?",
+    "question_type": "mcq",
+    "options": [
+      "Eigenvalue and eigenvector",
+      "Singular value and null vector",
+      "Rank and basis vector",
+      "Determinant and pivot vector"
+    ],
+    "correct_answer": "Eigenvalue and eigenvector",
+    "explanation": "An eigenvector only gets scaled by its eigenvalue under the linear transformation A.",
+    "difficulty": "intermediate",
+    "marks": 2.0,
+    "is_active": true
+  },
+  {
+    "question_id": "dq_la_03",
+    "skill_id": "linear_alg",
+    "question_text": "In Singular Value Decomposition `A = U Sigma V^T`, which property do the columns of U and V satisfy?",
+    "question_type": "mcq",
+    "options": [
+      "They are orthonormal",
+      "They are strictly positive",
+      "They sum to zero",
+      "They are equal to the diagonal of A"
+    ],
+    "correct_answer": "They are orthonormal",
+    "explanation": "U and V are orthogonal (unitary) matrices, so their columns are mutually orthogonal unit vectors.",
+    "difficulty": "advanced",
+    "marks": 3.0,
+    "is_active": true
+  },
+  {
+    "question_id": "dq_ml_01",
+    "skill_id": "ml_basics",
+    "question_text": "Which situation best describes overfitting in supervised learning?",
+    "question_type": "mcq",
+    "options": [
+      "Very high training accuracy but poor generalization to unseen test data",
+      "Low accuracy on both training and test data",
+      "Model converges too slowly during gradient descent",
+      "Training set has balanced classes"
+    ],
+    "correct_answer": "Very high training accuracy but poor generalization to unseen test data",
+    "explanation": "Overfitting happens when a model memorizes training noise rather than learning generalizable patterns.",
+    "difficulty": "beginner",
+    "marks": 1.0,
+    "is_active": true
+  },
+  {
+    "question_id": "dq_ml_02",
+    "skill_id": "ml_basics",
+    "question_text": "What is the role of the learning rate in gradient descent?",
+    "question_type": "mcq",
+    "options": [
+      "It controls the step size taken opposite the gradient on each update",
+      "It determines the number of hidden layers",
+      "It measures class imbalance in the dataset",
+      "It splits data into training and validation folds"
+    ],
+    "correct_answer": "It controls the step size taken opposite the gradient on each update",
+    "explanation": "Too large a learning rate can overshoot/diverge; too small makes convergence slow.",
+    "difficulty": "intermediate",
+    "marks": 2.0,
+    "is_active": true
+  },
+  {
+    "question_id": "dq_ml_03",
+    "skill_id": "ml_basics",
+    "question_text": "For an imbalanced binary classification problem (e.g., 1% positive class), why is plain accuracy misleading?",
+    "question_type": "mcq",
+    "options": [
+      "Always predicting the majority negative class still achieves 99% accuracy",
+      "Accuracy cannot be computed for binary labels",
+      "Accuracy penalizes true positives twice",
+      "Accuracy requires regression targets"
+    ],
+    "correct_answer": "Always predicting the majority negative class still achieves 99% accuracy",
+    "explanation": "Metrics like precision, recall, F1, or PR-AUC better reflect performance on rare positive classes.",
+    "difficulty": "advanced",
+    "marks": 3.0,
+    "is_active": true
+  }
+]

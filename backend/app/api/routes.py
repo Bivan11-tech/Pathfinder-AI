@@ -21,7 +21,6 @@ from app.models.db_models import (
 from app.models.schemas import (
     AdminStudentUpdateRequest,
     ChatRequest,
-    DiagnosticSubmitRequest,
     OnboardStudentRequest,
     SignalRequest,
 )
@@ -130,69 +129,6 @@ def onboard_student(
         "proficiencies": proficiencies,
         "gaps": gaps,
         "eligible_course_count": len(eligible_courses),
-    }
-
-
-@router.get("/students/{student_id}/diagnostic")
-def get_diagnostic_quiz(
-    student: Student = Depends(get_authorized_student),
-    db: Session = Depends(get_db),
-):
-    engine = DeterministicEngine(db)
-    proficiencies = engine.compute_skill_proficiencies(student.student_id)
-    gaps = engine.compute_skill_gaps(student, proficiencies)
-
-    target_skills = [g["skill_id"] for g in gaps[:6]]
-    if not target_skills:
-        target_skills = ["prog_fund", "dsa", "databases", "os"]
-
-    questions = [
-        {
-            "question_id": f"q_{idx + 1}",
-            "skill_id": skill_id,
-            "prompt": f"Diagnostic check for '{skill_id}': rate or answer mastery check #{idx + 1}.",
-            "max_score": 100,
-        }
-        for idx, skill_id in enumerate(target_skills)
-    ]
-
-    return {
-        "student_id": student.student_id,
-        "target_goal": student.target_goal,
-        "questions": questions,
-    }
-
-
-@router.post("/students/{student_id}/diagnostic/submit")
-@limiter.limit(settings.AI_RATE_LIMIT)
-def submit_diagnostic(
-    request: Request,
-    payload: DiagnosticSubmitRequest,
-    student: Student = Depends(get_authorized_student),
-    db: Session = Depends(get_db),
-):
-    for ans in payload.answers:
-        db.add(
-            StudentSkillEvidence(
-                student_id=student.student_id,
-                skill_id=ans.skill_id,
-                proficiency_score=ans.score,
-                source_type="diagnostic_quiz",
-                reliability_weight=1.0,
-                updated_at=datetime.now(timezone.utc),
-            )
-        )
-    db.commit()
-
-    orchestrator = LLMOrchestrator(db)
-    plan = orchestrator.generate_validated_plan(
-        student=student,
-        reason="Initial plan generated after diagnostic assessment",
-    )
-    return {
-        "student_id": student.student_id,
-        "plan_version": plan["version"],
-        "plan": plan["payload"],
     }
 
 

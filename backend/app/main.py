@@ -15,6 +15,10 @@ from slowapi.middleware import SlowAPIMiddleware
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from app.api.auth import router as auth_router
+from app.api.diagnostics import (
+    admin_router as admin_diagnostics_router,
+    router as diagnostics_router,
+)
 from app.api.routes import router as api_router
 from app.core.config import settings
 from app.core.database import SessionLocal, init_db
@@ -153,6 +157,8 @@ def create_app() -> FastAPI:
     register_exception_handlers(app)
 
     app.include_router(auth_router)
+    app.include_router(diagnostics_router)
+    app.include_router(admin_diagnostics_router)
     app.include_router(api_router)
     return app
 

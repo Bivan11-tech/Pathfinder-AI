@@ -8,6 +8,10 @@ from sqlalchemy.pool import StaticPool
 from pgvector.sqlalchemy import Vector
 
 from app.api.auth import router as auth_router
+from app.api.diagnostics import (
+    admin_router as admin_diagnostics_router,
+    router as diagnostics_router,
+)
 from app.api.routes import router as api_router
 from app.core.database import Base, get_db
 from app.core.limiter import limiter
@@ -17,6 +21,7 @@ from app.models.db_models import (
     Course,
     CoursePrerequisite,
     CourseSkillMap,
+    DiagnosticQuestion,
     LearningPlan,
     LearningResource,
     Skill,
@@ -58,6 +63,43 @@ def _build_test_app_and_db():
             Skill(skill_id="prog_fund", name="Programming Fundamentals", category="Programming"),
             Skill(skill_id="dsa", name="Data Structures & Algorithms", category="Programming"),
             Skill(skill_id="databases", name="Database Management Systems", category="Systems"),
+            Skill(skill_id="os", name="Operating Systems", category="Systems"),
+            DiagnosticQuestion(
+                question_id="q_dsa_1",
+                skill_id="dsa",
+                question_text="What is the worst-case time complexity of binary search?",
+                question_type="mcq",
+                options=["O(log n)", "O(n)", "O(n^2)", "O(1)"],
+                correct_answer="O(log n)",
+                explanation="Binary search halves the search space each iteration.",
+                difficulty="beginner",
+                marks=2.0,
+                is_active=True,
+            ),
+            DiagnosticQuestion(
+                question_id="q_db_1",
+                skill_id="databases",
+                question_text="Which SQL clause filters grouped rows after GROUP BY?",
+                question_type="mcq",
+                options=["HAVING", "WHERE", "SELECT", "ORDER BY"],
+                correct_answer="HAVING",
+                explanation="HAVING filters groups post-aggregation.",
+                difficulty="beginner",
+                marks=2.0,
+                is_active=True,
+            ),
+            DiagnosticQuestion(
+                question_id="q_os_1",
+                skill_id="os",
+                question_text="Which condition is NOT required for deadlock?",
+                question_type="mcq",
+                options=["Preemption", "Mutual exclusion", "Hold and wait", "Circular wait"],
+                correct_answer="Preemption",
+                explanation="Deadlock requires no preemption.",
+                difficulty="intermediate",
+                marks=3.0,
+                is_active=True,
+            ),
             Course(
                 course_code="CS101",
                 title="Intro to Programming",
@@ -156,6 +198,8 @@ def _build_test_app_and_db():
     app.state.limiter = limiter
     app.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)
     app.include_router(auth_router)
+    app.include_router(diagnostics_router)
+    app.include_router(admin_diagnostics_router)
     app.include_router(api_router)
 
     def override_get_db():

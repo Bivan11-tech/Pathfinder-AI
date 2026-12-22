@@ -58,6 +58,7 @@ pgdata/
 *.swo
 *~
 .codeStructure.txt
+PROMPT*.*
 
 # OS-Specific Files
 .DS_Store

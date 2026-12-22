@@ -71,12 +71,32 @@ class OnboardStudentRequest(BaseModel):
 
 
 class DiagnosticAnswer(BaseModel):
-    skill_id: str
-    score: float = Field(..., ge=0.0, le=100.0)
+    question_id: str = Field(..., min_length=1)
+    submitted_answer: str = Field(..., min_length=1, max_length=255)
+    time_taken_seconds: int | None = Field(default=None, ge=0, le=7200)
 
 
 class DiagnosticSubmitRequest(BaseModel):
-    answers: list[DiagnosticAnswer]
+    attempt_id: str = Field(..., min_length=1)
+    answers: list[DiagnosticAnswer] = Field(..., min_length=1)
+
+
+class GenerateDiagnosticQuestionsRequest(BaseModel):
+    skill_id: str = Field(..., min_length=1)
+    difficulty: str = Field(default="intermediate")
+    count: int = Field(default=3, ge=1, le=10)
+    topic_hint: str = Field(default="", max_length=300)
+    activate_immediately: bool = True
+
+
+class UpdateDiagnosticQuestionRequest(BaseModel):
+    question_text: str | None = Field(default=None, min_length=5)
+    options: list[str] | None = Field(default=None, min_length=2, max_length=6)
+    correct_answer: str | None = Field(default=None, min_length=1)
+    explanation: str | None = None
+    difficulty: str | None = None
+    marks: float | None = Field(default=None, gt=0.0, le=10.0)
+    is_active: bool | None = None
 
 
 class SignalRequest(BaseModel):

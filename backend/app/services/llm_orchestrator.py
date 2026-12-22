@@ -49,6 +49,19 @@ class GeneratedPlanPayload(BaseModel):
         return [str(v)]
 
 
+class GeneratedDiagnosticQuestion(BaseModel):
+    question_text: str = Field(..., min_length=10)
+    options: list[str] = Field(..., min_length=2, max_length=6)
+    correct_answer: str = Field(..., min_length=1)
+    explanation: str = ""
+    difficulty: str = "beginner"
+    marks: float = Field(default=1.0, gt=0.0, le=10.0)
+
+
+class GeneratedDiagnosticBatch(BaseModel):
+    questions: list[GeneratedDiagnosticQuestion] = Field(..., min_length=1)
+
+
 class LLMOrchestrator:
     def __init__(self, db: Session):
         self.db = db
@@ -376,8 +389,89 @@ class LLMOrchestrator:
 
         assistant_reply = self._call_llm(messages=messages, temperature=0.3, json_mode=False)
 
-        self.db.add(ChatMessage(student_id=student.student_id, role="user", content=user_message))
-        self.db.add(ChatMessage(student_id=student.student_id, role="assistant", content=assistant_reply))
+        self.db.add(
+            ChatMessage(
+                student_id=student.student_id,
+                session_id=session_id,
+                role="user",
+                content=user_message,
+            )
+        )
+        self.db.add(
+            ChatMessage(
+                student_id=student.student_id,
+                session_id=session_id,
+                role="assistant",
+                content=assistant_reply,
+            )
+        )
         self.db.commit()
 
         return {"session_id": session_id, "reply": assistant_reply}
+
+    def generate_diagnostic_questions(
+        self,
+        skill_id: str,
+        skill_name: str,
+        skill_description: str = "",
+        difficulty: str = "intermediate",
+        count: int = 3,
+        topic_hint: str = "",
+    ) -> list[dict[str, Any]]:
+        """Generate structured MCQ diagnostic questions via LiteLLM (supports Gemini, OpenAI, etc.)."""
+        system_prompt = (
+            "You are an expert university assessment author. Generate accurate, unambiguous "
+            "multiple-choice diagnostic questions to evaluate a student's conceptual mastery. "
+            "Every question MUST have 4 distinct options and `correct_answer` MUST match one "
+            "of the options verbatim. Return strictly valid JSON with schema: "
+            '{"questions": [{"question_text": str, "options": [str, ...], '
+            '"correct_answer": str, "explanation": str, "difficulty": str, "marks": number}]}.'
+        )
+        marks_default = {"beginner": 1.0, "intermediate": 2.0, "advanced": 3.0}.get(difficulty, 2.0)
+        user_prompt = (
+            f"Skill ID: {skill_id}\n"
+            f"Skill Name: {skill_name}\n"
+            f"Description: {skill_description or 'N/A'}\n"
+            f"Difficulty: {difficulty}\n"
+            f"Default Marks: {marks_default}\n"
+            f"Count: {count}\n"
+            + (f"Focus / Topic Hint: {topic_hint}\n" if topic_hint else "")
+            + "Do not repeat trivial definitions for intermediate or advanced questions."
+        )
+
+        raw = self._call_llm(
+            messages=[
+                {"role": "system", "content": system_prompt},
+                {"role": "user", "content": user_prompt},
+            ],
+            temperature=0.4,
+            json_mode=True,
+        )
+        parsed = GeneratedDiagnosticBatch.model_validate_json(raw)
+
+        validated: list[dict[str, Any]] = []
+        allowed_diff = {"beginner", "intermediate", "advanced"}
+        for q in parsed.questions:
+            cleaned_options = [opt.strip() for opt in q.options if opt and opt.strip()]
+            # Deduplicate preserving order
+            unique_options = list(dict.fromkeys(cleaned_options))
+            answer = q.correct_answer.strip()
+            if len(unique_options) < 2 or answer not in unique_options:
+                continue
+            q_diff = q.difficulty.strip().lower()
+            if q_diff not in allowed_diff:
+                q_diff = difficulty if difficulty in allowed_diff else "intermediate"
+            validated.append(
+                {
+                    "question_text": q.question_text.strip(),
+                    "question_type": "mcq",
+                    "options": unique_options,
+                    "correct_answer": answer,
+                    "explanation": q.explanation.strip() or None,
+                    "difficulty": q_diff,
+                    "marks": float(q.marks),
+                }
+            )
+        if not validated:
+            raise RuntimeError("LLM returned no valid MCQ questions matching option/answer rules.")
+        return validated
