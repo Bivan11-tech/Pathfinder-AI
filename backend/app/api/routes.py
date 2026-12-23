@@ -1,19 +1,15 @@
 from datetime import datetime, timezone
-from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
+from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
 from app.core.config import settings
 from app.core.database import get_db
 from app.core.dependencies import (
-    get_authorized_student,
     get_current_user,
     require_admin,
 )
-from app.core.limiter import limiter
 from app.models.db_models import (
-    ChatMessage,
-    LearningPlan,
     Student,
     StudentSkillEvidence,
     User,
@@ -101,13 +97,23 @@ def onboard_student(
     db.flush()
 
     for item in payload.initial_skills:
-        weight = 1.0 if item.source_type in {"course_grade", "diagnostic_quiz", "project_checkpoint"} else 0.3
+        # Security: students cannot self-certify verified evidence during onboarding.
+        if current_user.role == "admin" and item.source_type in {
+            "course_grade",
+            "diagnostic_quiz",
+            "project_checkpoint",
+        }:
+            source_type = item.source_type
+            weight = 1.0
+        else:
+            source_type = "self_declared"
+            weight = 0.3
         db.add(
             StudentSkillEvidence(
                 student_id=student.student_id,
                 skill_id=item.skill_id,
                 proficiency_score=item.proficiency_score,
-                source_type=item.source_type,
+                source_type=source_type,
                 reliability_weight=weight,
                 updated_at=datetime.now(timezone.utc),
             )

@@ -465,7 +465,7 @@ class MasteryService:
             self.db.query(StudentSkillEvidence)
             .filter(
                 StudentSkillEvidence.student_id == student.student_id,
-                StudentSkillEvidence.skill_id == canonical,
+                StudentSkillEvidence.skill_id.in_({skill_id.strip(), canonical}),
             )
             .all()
         )

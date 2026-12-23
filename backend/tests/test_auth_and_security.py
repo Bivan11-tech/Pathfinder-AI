@@ -245,9 +245,14 @@ def test_onboarding_links_user_and_prevents_duplicate_profile():
         "completed_courses": ["CS101"],
         "target_goal": "SDE",
         "weekly_hours_available": 10.0,
+        "initial_skills": [
+            {"skill_id": "dsa", "proficiency_score": 99.0, "source_type": "diagnostic_quiz"}
+        ],
     }
     first = client.post("/api/students/onboard", json=payload, headers=headers)
     assert first.status_code == 201
+    # Students must not self-certify verified evidence during onboarding
+    assert first.json()["proficiencies"]["dsa"]["max_reliability"] == 0.3
 
     me = client.get("/api/auth/me", headers=headers)
     assert me.json()["student_id"] == "S3000"
