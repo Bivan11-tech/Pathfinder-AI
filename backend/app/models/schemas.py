@@ -123,3 +123,18 @@ class AdminStudentUpdateRequest(BaseModel):
     completed_courses: list[str] | None = None
     preferences: dict[str, Any] | None = None
     replan: bool = True
+
+
+class StudentProfileUpdateRequest(BaseModel):
+    name: str | None = Field(default=None, min_length=1, max_length=100)
+    branch: str | None = Field(default=None, min_length=1, max_length=50)
+    current_year: int | None = Field(default=None, ge=1, le=5)
+    current_semester: int | None = Field(default=None, ge=1, le=10)
+    cgpa: float | None = Field(default=None, ge=0.0, le=10.0)
+    completed_courses: list[str | dict[str, Any]] | None = None
+    target_goal: str | None = Field(default=None, min_length=1, max_length=100)
+    declared_interests: list[str] | None = None
+    weekly_hours_available: float | None = Field(default=None, gt=0.0, le=168.0)
+    constraints: dict[str, Any] | None = None
+    preferences: dict[str, Any] | None = None
+    replan: bool = False

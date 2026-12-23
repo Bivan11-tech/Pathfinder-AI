@@ -226,6 +226,17 @@ class RAGEngine:
         if skill_ids:
             q = q.filter(LearningResource.skill_id.in_(skill_ids))
         resources = q.all()
+
+        terms = {t.lower() for t in query.split() if len(t) > 2}
+        pref_lower = {p.lower() for p in preferred_formats} if preferred_formats else set()
+
+        def _fallback_key(r: LearningResource) -> tuple[int, int]:
+            haystack = f"{r.title} {r.source_type} {r.difficulty} {r.skill_id}".lower()
+            pref_match = 1 if pref_lower and any(p in haystack for p in pref_lower) else 0
+            overlap = sum(1 for t in terms if t in haystack)
+            return (pref_match, overlap)
+
+        resources.sort(key=_fallback_key, reverse=True)
         return [
             {
                 "resource_id": r.resource_id,

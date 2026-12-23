@@ -8,10 +8,13 @@ from sqlalchemy.pool import StaticPool
 from pgvector.sqlalchemy import Vector
 
 from app.api.auth import router as auth_router
+from app.api.courses import router as courses_router
+from app.api.dashboard import router as dashboard_router
 from app.api.diagnostics import (
     admin_router as admin_diagnostics_router,
     router as diagnostics_router,
 )
+from app.api.resources import router as resources_router
 from app.api.routes import router as api_router
 from app.core.database import Base, get_db
 from app.core.limiter import limiter
@@ -198,8 +201,11 @@ def _build_test_app_and_db():
     app.state.limiter = limiter
     app.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)
     app.include_router(auth_router)
+    app.include_router(dashboard_router)
     app.include_router(diagnostics_router)
     app.include_router(admin_diagnostics_router)
+    app.include_router(courses_router)
+    app.include_router(resources_router)
     app.include_router(api_router)
 
     def override_get_db():
