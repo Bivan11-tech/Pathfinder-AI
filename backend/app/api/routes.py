@@ -20,9 +20,7 @@ from app.models.db_models import (
 )
 from app.models.schemas import (
     AdminStudentUpdateRequest,
-    ChatRequest,
     OnboardStudentRequest,
-    SignalRequest,
 )
 from app.services.deterministic_engine import DeterministicEngine
 from app.services.llm_orchestrator import LLMOrchestrator
@@ -129,127 +127,6 @@ def onboard_student(
         "proficiencies": proficiencies,
         "gaps": gaps,
         "eligible_course_count": len(eligible_courses),
-    }
-
-
-@router.get("/students/{student_id}/plan")
-def get_student_plan(
-    version: int | None = Query(default=None),
-    student: Student = Depends(get_authorized_student),
-    db: Session = Depends(get_db),
-):
-    query = db.query(LearningPlan).filter(LearningPlan.student_id == student.student_id)
-    if version is not None:
-        plan = query.filter(LearningPlan.version == version).first()
-    else:
-        plan = query.filter(LearningPlan.is_active.is_(True)).order_by(LearningPlan.version.desc()).first()
-
-    if not plan:
-        orchestrator = LLMOrchestrator(db)
-        orchestrator.generate_validated_plan(
-            student=student,
-            reason="On-demand baseline plan generation",
-        )
-        plan = query.filter(LearningPlan.is_active.is_(True)).order_by(LearningPlan.version.desc()).first()
-
-    all_versions = [
-        {
-            "version": p.version,
-            "is_active": p.is_active,
-            "created_reason": p.created_reason,
-            "created_at": p.created_at.isoformat() if p.created_at else None,
-        }
-        for p in query.order_by(LearningPlan.version.desc()).all()
-    ]
-
-    return {
-        "student_id": student.student_id,
-        "version": plan.version,
-        "is_active": plan.is_active,
-        "created_reason": plan.created_reason,
-        "plan_payload": plan.plan_payload,
-        "versions": all_versions,
-    }
-
-
-@router.post("/students/{student_id}/plan/generate")
-@limiter.limit(settings.AI_RATE_LIMIT)
-def regenerate_student_plan(
-    request: Request,
-    reason: str = "Manual plan regeneration",
-    student: Student = Depends(get_authorized_student),
-    db: Session = Depends(get_db),
-):
-    orchestrator = LLMOrchestrator(db)
-    plan = orchestrator.generate_validated_plan(student=student, reason=reason)
-    return {
-        "student_id": student.student_id,
-        "version": plan["version"],
-        "created_reason": plan["created_reason"],
-        "plan_payload": plan["payload"],
-    }
-
-
-@router.post("/students/{student_id}/signals")
-@limiter.limit(settings.AI_RATE_LIMIT)
-def ingest_signal(
-    request: Request,
-    payload: SignalRequest,
-    student: Student = Depends(get_authorized_student),
-    db: Session = Depends(get_db),
-):
-    orchestrator = LLMOrchestrator(db)
-    result = orchestrator.adapt_from_signal(
-        student=student,
-        skill_id=payload.skill_id,
-        score=payload.score,
-        signal_type=payload.signal_type,
-        new_goal=payload.new_target_goal,
-        notes=payload.notes or "",
-    )
-    return {
-        "student_id": student.student_id,
-        "adaptation": result,
-    }
-
-
-@router.post("/chat/{student_id}")
-@limiter.limit(settings.AI_RATE_LIMIT)
-def chat_with_buddy(
-    request: Request,
-    payload: ChatRequest,
-    student: Student = Depends(get_authorized_student),
-    db: Session = Depends(get_db),
-):
-    session_id = payload.session_id or f"session_{student.student_id}"
-
-    orchestrator = LLMOrchestrator(db)
-    reply = orchestrator.chat_turn(
-        student=student,
-        session_id=session_id,
-        user_message=payload.message,
-    )
-
-    history = (
-        db.query(ChatMessage)
-        .filter(ChatMessage.student_id == student.student_id)
-        .order_by(ChatMessage.id.desc())
-        .limit(20)
-        .all()
-    )
-
-    return {
-        "student_id": student.student_id,
-        "session_id": session_id,
-        "reply": reply,
-        "recent_messages": [
-            {
-                "role": m.role,
-                "content": m.content,
-                "created_at": m.created_at.isoformat() if m.created_at else None,
-            }
-            for m in reversed(history)
-        ],
     }
 
 

@@ -105,11 +105,23 @@ class SignalRequest(BaseModel):
     signal_type: str = "quiz_score"
     new_target_goal: str | None = None
     notes: str | None = None
+    auto_accept: bool = False
+
+
+class PlanRejectRequest(BaseModel):
+    reason: str | None = Field(default=None, max_length=500)
 
 
 class ChatRequest(BaseModel):
-    session_id: str | None = None
-    message: str = Field(..., min_length=1)
+    session_id: str | None = Field(default=None, min_length=1, max_length=100)
+    message: str = Field(..., min_length=1, max_length=4000)
+
+
+class CreateFeedbackRequest(BaseModel):
+    feedback_type: str = Field(..., min_length=1, max_length=40)
+    reference_id: str = Field(..., min_length=1, max_length=100)
+    rating: int = Field(..., ge=1, le=5)
+    comment: str | None = Field(default=None, max_length=1000)
 
 
 class AdminStudentUpdateRequest(BaseModel):

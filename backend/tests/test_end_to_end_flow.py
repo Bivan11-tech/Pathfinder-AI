@@ -41,7 +41,7 @@ def test_full_adaptation_and_chat_persistence(monkeypatch):
     assert gen_resp.status_code == 200
     assert gen_resp.json()["version"] == 1
 
-    # 2. High-score signal (>= 85) -> v2
+    # 2. High-score signal (>= 85) -> proposed v2, then explicitly accept
     high_resp = client.post(
         "/api/students/S1024/signals",
         json={
@@ -53,8 +53,11 @@ def test_full_adaptation_and_chat_persistence(monkeypatch):
         headers=headers,
     )
     assert high_resp.status_code == 200
+    assert high_resp.json()["adaptation"]["status"] == "proposed"
+    acc2 = client.post("/api/students/S1024/plan/2/accept", headers=headers)
+    assert acc2.status_code == 200
 
-    # 3. Low-score signal (< 50) + goal update -> v3
+    # 3. Low-score signal (< 50) + goal update -> proposed v3, then explicitly accept
     low_resp = client.post(
         "/api/students/S1024/signals",
         json={
@@ -67,6 +70,9 @@ def test_full_adaptation_and_chat_persistence(monkeypatch):
         headers=headers,
     )
     assert low_resp.status_code == 200
+    assert low_resp.json()["adaptation"]["status"] == "proposed"
+    acc3 = client.post("/api/students/S1024/plan/3/accept", headers=headers)
+    assert acc3.status_code == 200
 
     # 4. Multi-turn chat persistence
     session_id = "sess_s1024_e2e"

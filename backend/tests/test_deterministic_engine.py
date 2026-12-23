@@ -75,6 +75,7 @@ def db_session():
                 current_year=3,
                 current_semester=5,
                 cgpa=7.8,
+                completed_courses=["CS101"],
                 target_goal="SDE",
                 weekly_hours_available=8,
                 preferences={"excluded_pairs": [["CS201", "CS301"]]},
@@ -129,6 +130,6 @@ def test_prerequisites_and_plan_validation(db_session):
     assert invalid["is_valid"] is False
     assert len(invalid["violations"]) >= 1
 
-    # Valid plan check
-    valid = engine.validate_plan(student, {"Sem 5": ["CS201"]}, estimated_hours_per_week=7)
+    # Valid plan check (CS101 completed and CS201 offered in Even semester Sem 6)
+    valid = engine.validate_plan(student, {"Sem 6": ["CS201"]}, estimated_hours_per_week=7)
     assert valid["is_valid"] is True

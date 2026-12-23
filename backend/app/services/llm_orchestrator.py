@@ -8,6 +8,7 @@ from sqlalchemy.orm import Session
 from app.core.config import settings
 from app.models.db_models import (
     ChatMessage,
+    LearningActivity,
     LearningPlan,
     Student,
     StudentSkillEvidence,
@@ -22,7 +23,12 @@ class PlannedItem(BaseModel):
     title: str
     credits: int = 0
     hours_per_week: float = 0.0
+    skill_addressed: str | None = None
     rationale: str
+    prerequisites: list[str] = Field(default_factory=list)
+    expected_outcome: str | None = None
+    completion_criteria: str | None = None
+    mastery_criteria: str | None = None
 
 
 class SemesterPlan(BaseModel):
@@ -218,6 +224,9 @@ class LLMOrchestrator:
         reason: str = "Initial personalized plan",
         extra_instruction: str = "",
         max_validation_attempts: int = 3,
+        activate: bool | None = None,
+        parent_version: int | None = None,
+        adaptation_metadata: dict[str, Any] | None = None,
     ) -> dict[str, Any]:
         ctx = self._build_student_context(student)
         system_prompt = (
@@ -226,7 +235,8 @@ class LLMOrchestrator:
             "and open resources/exercises/milestones from learning_resources aligned with skill_gaps and preferences. "
             "Do not assign already-mastered skills. Return strictly valid JSON matching the schema: "
             "{goal_summary, readiness_notes, mismatches_and_tradeoffs, semesters: "
-            "[{semester_label, items: [{item_type, code_or_id, title, credits, hours_per_week, rationale}]}]}."
+            "[{semester_label, items: [{item_type, code_or_id, title, credits, hours_per_week, "
+            "skill_addressed, rationale, prerequisites, expected_outcome, completion_criteria, mastery_criteria}]}]}."
         )
         user_prompt = (
             f"Context:\n{json.dumps(ctx, default=str)}\n\n"
@@ -234,9 +244,16 @@ class LLMOrchestrator:
             f"{extra_instruction}"
         )
 
+        # Identify verified mastered skills so validator can warn if assigned redundantly
+        mastered_skill_ids = {
+            sid
+            for sid, entry in ctx["skill_proficiencies"].items()
+            if entry["score"] >= 80.0 and entry["max_reliability"] >= 0.6
+        }
+
         feedback = ""
         parsed_dict: dict[str, Any] = {}
-        validation_result: dict[str, Any] = {"is_valid": False, "violations": []}
+        validation_result: dict[str, Any] = {"is_valid": False, "violations": [], "errors": [], "warnings": []}
         last_parse_err: Optional[Exception] = None
 
         for _ in range(max_validation_attempts):
@@ -260,6 +277,8 @@ class LLMOrchestrator:
 
             parsed_dict = parsed.model_dump()
             sem_courses: dict[str, list[str]] = {}
+            sem_hours: dict[str, float] = {}
+            sem_items: dict[str, list[dict[str, Any]]] = {}
             total_hours = 0.0
             for sem in parsed.semesters:
                 codes = [
@@ -268,12 +287,18 @@ class LLMOrchestrator:
                     if it.item_type == "institute_course"
                 ]
                 sem_courses[sem.semester_label] = codes
-                total_hours += sum(it.hours_per_week for it in sem.items)
+                hrs = sum(it.hours_per_week for it in sem.items)
+                sem_hours[sem.semester_label] = hrs
+                sem_items[sem.semester_label] = [it.model_dump() for it in sem.items]
+                total_hours += hrs
 
             validation_result = self.engine.validate_plan(
                 student=student,
                 semester_courses=sem_courses,
                 estimated_hours_per_week=total_hours,
+                semester_hours=sem_hours,
+                semester_items=sem_items,
+                mastered_skill_ids=mastered_skill_ids,
             )
             if validation_result["is_valid"]:
                 break
@@ -282,10 +307,23 @@ class LLMOrchestrator:
         if not parsed_dict and last_parse_err:
             raise RuntimeError(f"Failed to parse valid plan JSON: {last_parse_err}")
 
-        self.db.query(LearningPlan).filter(
-            LearningPlan.student_id == student.student_id,
-            LearningPlan.is_active.is_(True),
-        ).update({"is_active": False})
+        current_active = (
+            self.db.query(LearningPlan)
+            .filter(
+                LearningPlan.student_id == student.student_id,
+                LearningPlan.is_active.is_(True),
+            )
+            .order_by(LearningPlan.version.desc())
+            .first()
+        )
+        should_activate = (current_active is None) if activate is None else bool(activate)
+        resolved_parent = parent_version if parent_version is not None else (current_active.version if current_active else None)
+
+        if should_activate:
+            self.db.query(LearningPlan).filter(
+                LearningPlan.student_id == student.student_id,
+                LearningPlan.is_active.is_(True),
+            ).update({"is_active": False, "status": "superseded"})
 
         latest = (
             self.db.query(LearningPlan)
@@ -295,10 +333,17 @@ class LLMOrchestrator:
         )
         next_version = (latest.version + 1) if latest else 1
 
+        from datetime import datetime, timezone
+        now = datetime.now(timezone.utc)
+
         new_plan = LearningPlan(
             student_id=student.student_id,
             version=next_version,
-            is_active=True,
+            is_active=should_activate,
+            status="active" if should_activate else "proposed",
+            parent_version=resolved_parent,
+            adaptation_metadata=adaptation_metadata,
+            accepted_at=now if should_activate else None,
             plan_payload={
                 **parsed_dict,
                 "validation": validation_result,
@@ -314,6 +359,10 @@ class LLMOrchestrator:
         return {
             "plan_id": new_plan.plan_id,
             "version": new_plan.version,
+            "status": new_plan.status,
+            "is_active": new_plan.is_active,
+            "parent_version": new_plan.parent_version,
+            "adaptation_metadata": new_plan.adaptation_metadata,
             "created_reason": new_plan.created_reason,
             "payload": new_plan.plan_payload,
         }
@@ -352,11 +401,16 @@ class LLMOrchestrator:
         active_plan = (
             self.db.query(LearningPlan)
             .filter(LearningPlan.student_id == student.student_id, LearningPlan.is_active.is_(True))
+            .order_by(LearningPlan.version.desc())
             .first()
         )
+        # Strictly isolate chat history by BOTH student_id AND session_id
         history = (
             self.db.query(ChatMessage)
-            .filter(ChatMessage.student_id == student.student_id)
+            .filter(
+                ChatMessage.student_id == student.student_id,
+                ChatMessage.session_id == session_id,
+            )
             .order_by(ChatMessage.id.desc())
             .limit(8)
             .all()
@@ -373,14 +427,63 @@ class LLMOrchestrator:
             top_k=5,
         )
 
+        # Bounded recent evidence & learning activities for accurate context
+        recent_ev_rows = (
+            self.db.query(StudentSkillEvidence)
+            .filter(StudentSkillEvidence.student_id == student.student_id)
+            .order_by(StudentSkillEvidence.updated_at.desc(), StudentSkillEvidence.evidence_id.desc())
+            .limit(5)
+            .all()
+        )
+        recent_evidence = [
+            {
+                "skill_id": ev.skill_id,
+                "proficiency_score": float(ev.proficiency_score),
+                "source_type": ev.source_type,
+                "reliability_weight": float(ev.reliability_weight or 0.0),
+                "is_verified": float(ev.reliability_weight or 0.0) >= 0.6 and ev.source_type != "course_completion",
+            }
+            for ev in recent_ev_rows
+        ]
+
+        recent_act_rows = (
+            self.db.query(LearningActivity)
+            .filter(LearningActivity.student_id == student.student_id)
+            .order_by(LearningActivity.created_at.desc(), LearningActivity.activity_id.desc())
+            .limit(5)
+            .all()
+        )
+        recent_activities = [
+            {
+                "resource_id": a.resource_id,
+                "activity_type": a.activity_type,
+                "duration_minutes": float(a.duration_minutes or 0.0),
+                "completed": bool(a.completed),
+                "completion_percentage": float(a.completion_percentage or 0.0),
+            }
+            for a in recent_act_rows
+        ]
+
         state_summary = {
-            "student_id": student.student_id,
+            "student": {
+                "student_id": student.student_id,
+                "name": student.name,
+                "branch": student.branch,
+                "current_year": student.current_year,
+                "current_semester": student.current_semester,
+                "cgpa": student.cgpa,
+                "target_goal": student.target_goal,
+                "weekly_hours_available": student.weekly_hours_available,
+            },
             "session_id": session_id,
-            "goal": student.target_goal,
-            "cgpa": student.cgpa,
-            "weekly_hours": student.weekly_hours_available,
-            "constraints": prefs,
+            "academic_constraints": {
+                "constraints": student.constraints or {},
+                "preferences": prefs,
+                "completed_courses": student.completed_courses or [],
+            },
             "top_gaps": gaps[:6],
+            "recent_evidence": recent_evidence,
+            "recent_learning_activities": recent_activities,
             "active_plan_version": active_plan.version if active_plan else None,
             "active_plan": active_plan.plan_payload if active_plan else {},
             "relevant_resources": related_resources,
@@ -393,6 +496,7 @@ class LLMOrchestrator:
                     "You are a personalised academic & learning buddy. Answer side questions or follow-ups "
                     "clearly using the student's actual state, explain why courses/resources are chosen, "
                     "state clearly when a request violates rules/constraints and offer the best valid option, "
+                    "distinguish self-declared vs verified evidence and activity vs mastery, "
                     "and guide the student back to their next action.\n"
                     f"Persistent Student State:\n{json.dumps(state_summary, default=str)}"
                 ),
