@@ -17,6 +17,7 @@ from app.models.db_models import (
 )
 from app.services.deterministic_engine import DeterministicEngine
 from app.services.llm_orchestrator import LLMOrchestrator
+from app.services.mastery_service import MasteryService
 
 logger = logging.getLogger("pathfinder.diagnostics")
 
@@ -260,6 +261,10 @@ class DiagnosticService:
             attempt.total_score = percentage_score
             attempt.status = "submitted"
             attempt.submitted_at = now
+            self.db.flush()
+            mastery_service = MasteryService(self.db)
+            for sid in skill_summary.keys():
+                mastery_service.record_snapshot(student=student, skill_id=sid, commit=False)
             self.db.commit()
         except Exception:
             self.db.rollback()

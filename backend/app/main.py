@@ -21,6 +21,12 @@ from app.api.diagnostics import (
     admin_router as admin_diagnostics_router,
     router as diagnostics_router,
 )
+from app.api.learning import router as learning_router
+from app.api.mastery import router as mastery_router
+from app.api.practice import (
+    admin_router as admin_practice_router,
+    router as practice_router,
+)
 from app.api.resources import router as resources_router
 from app.api.routes import router as api_router
 from app.core.config import settings
@@ -165,6 +171,10 @@ def create_app() -> FastAPI:
     app.include_router(admin_diagnostics_router)
     app.include_router(courses_router)
     app.include_router(resources_router)
+    app.include_router(learning_router)
+    app.include_router(mastery_router)
+    app.include_router(practice_router)
+    app.include_router(admin_practice_router)
     app.include_router(api_router)
     return app
 

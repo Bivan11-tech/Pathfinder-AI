@@ -62,6 +62,21 @@ class GeneratedDiagnosticBatch(BaseModel):
     questions: list[GeneratedDiagnosticQuestion] = Field(..., min_length=1)
 
 
+class GeneratedPracticeExercise(BaseModel):
+    title: str = Field(..., min_length=3, max_length=200)
+    description: str = Field(..., min_length=5)
+    difficulty: str = "intermediate"
+    question_type: str = "mcq"
+    content: dict[str, Any] = Field(default_factory=dict)
+    expected_answer: str = Field(..., min_length=1, max_length=255)
+    max_score: float = Field(default=10.0, gt=0.0, le=100.0)
+    estimated_minutes: int = Field(default=8, ge=1, le=120)
+
+
+class GeneratedPracticeBatch(BaseModel):
+    exercises: list[GeneratedPracticeExercise] = Field(..., min_length=1)
+
+
 class LLMOrchestrator:
     def __init__(self, db: Session):
         self.db = db
@@ -474,4 +489,90 @@ class LLMOrchestrator:
             )
         if not validated:
             raise RuntimeError("LLM returned no valid MCQ questions matching option/answer rules.")
+        return validated
+
+    def generate_practice_exercises(
+        self,
+        skill_id: str,
+        skill_name: str,
+        skill_description: str = "",
+        difficulty: str = "intermediate",
+        question_type: str = "mcq",
+        count: int = 3,
+        topic_hint: str = "",
+    ) -> list[dict[str, Any]]:
+        """Generate structured MCQ or objective practice exercises via LiteLLM (no coding execution)."""
+        qtype = question_type.strip().lower()
+        if qtype not in {"mcq", "objective"}:
+            raise ValueError("Only 'mcq' and 'objective' practice exercise types can be generated.")
+
+        schema_desc = (
+            '{"exercises": [{"title": str, "description": str, "difficulty": str, '
+            '"question_type": "mcq"|"objective", '
+            '"content": {"prompt": str, "options": [str, ...] (for mcq), "hint": str (optional), "explanation": str}, '
+            '"expected_answer": str, "max_score": number, "estimated_minutes": int}]}'
+        )
+        system_prompt = (
+            "You are an expert university instructor creating hands-on practice exercises. "
+            "Do NOT generate arbitrary code-execution grading tasks. "
+            "For 'mcq' exercises, `content.options` MUST have 4 distinct choices and `expected_answer` "
+            "MUST match one option verbatim. For 'objective' exercises, `expected_answer` MUST be a short, "
+            "unambiguous canonical answer (number, Big-O expression, or short phrase). "
+            f"Return strictly valid JSON with schema: {schema_desc}."
+        )
+        user_prompt = (
+            f"Skill ID: {skill_id}\n"
+            f"Skill Name: {skill_name}\n"
+            f"Description: {skill_description or 'N/A'}\n"
+            f"Difficulty: {difficulty}\n"
+            f"Exercise Type: {qtype}\n"
+            f"Count: {count}\n"
+            + (f"Focus / Topic Hint: {topic_hint}\n" if topic_hint else "")
+        )
+
+        raw = self._call_llm(
+            messages=[
+                {"role": "system", "content": system_prompt},
+                {"role": "user", "content": user_prompt},
+            ],
+            temperature=0.4,
+            json_mode=True,
+        )
+        parsed = GeneratedPracticeBatch.model_validate_json(raw)
+
+        validated: list[dict[str, Any]] = []
+        allowed_diff = {"beginner", "intermediate", "advanced"}
+        for ex in parsed.exercises:
+            ex_type = ex.question_type.strip().lower()
+            if ex_type not in {"mcq", "objective"}:
+                continue
+            content = dict(ex.content or {})
+            if not str(content.get("prompt") or "").strip():
+                continue
+            answer = ex.expected_answer.strip()
+            if ex_type == "mcq":
+                raw_opts = content.get("options") or []
+                cleaned = list(dict.fromkeys(str(o).strip() for o in raw_opts if str(o).strip()))
+                if len(cleaned) < 2 or answer not in cleaned:
+                    continue
+                content["options"] = cleaned
+
+            ex_diff = ex.difficulty.strip().lower()
+            if ex_diff not in allowed_diff:
+                ex_diff = difficulty if difficulty in allowed_diff else "intermediate"
+
+            validated.append(
+                {
+                    "title": ex.title.strip(),
+                    "description": ex.description.strip(),
+                    "difficulty": ex_diff,
+                    "question_type": ex_type,
+                    "content": content,
+                    "expected_answer": answer,
+                    "max_score": float(ex.max_score),
+                    "estimated_minutes": int(ex.estimated_minutes),
+                }
+            )
+        if not validated:
+            raise RuntimeError("LLM returned no valid practice exercises matching schema rules.")
         return validated

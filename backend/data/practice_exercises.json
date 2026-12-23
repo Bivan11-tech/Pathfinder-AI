@@ -1,0 +1,249 @@
+[
+  {
+    "exercise_id": "pe_prog_01",
+    "skill_id": "prog_fund",
+    "title": "Loop Termination Check",
+    "description": "Identify the value printed after a simple while loop executes.",
+    "difficulty": "beginner",
+    "question_type": "objective",
+    "content": {
+      "prompt": "If `x = 1` and while `x < 8`: `x = x * 2`, what is the final value of `x`?",
+      "hint": "Trace x: 1 -> 2 -> 4 -> ?"
+    },
+    "expected_answer": "8",
+    "max_score": 10.0,
+    "estimated_minutes": 5,
+    "is_active": true
+  },
+  {
+    "exercise_id": "pe_prog_02",
+    "skill_id": "prog_fund",
+    "title": "Mutable Default Argument Trap",
+    "description": "Understand how Python evaluates default list parameters.",
+    "difficulty": "intermediate",
+    "question_type": "mcq",
+    "content": {
+      "prompt": "In `def add(item, bucket=[]): bucket.append(item); return bucket`, what does calling `add(1)` then `add(2)` return on the second call?",
+      "options": ["[1, 2]", "[2]", "[1]", "TypeError"],
+      "explanation": "Default mutable arguments are evaluated once at function definition time and shared across calls."
+    },
+    "expected_answer": "[1, 2]",
+    "max_score": 10.0,
+    "estimated_minutes": 8,
+    "is_active": true
+  },
+  {
+    "exercise_id": "pe_disc_01",
+    "skill_id": "discrete_math",
+    "title": "Power Set Cardinality",
+    "description": "Compute the size of the power set for a small finite set.",
+    "difficulty": "beginner",
+    "question_type": "objective",
+    "content": {
+      "prompt": "If set S has 4 distinct elements, how many subsets are in the power set P(S)?",
+      "hint": "Each element is either included or excluded."
+    },
+    "expected_answer": "16",
+    "max_score": 10.0,
+    "estimated_minutes": 5,
+    "is_active": true
+  },
+  {
+    "exercise_id": "pe_disc_02",
+    "skill_id": "discrete_math",
+    "title": "Graph Handshaking Lemma",
+    "description": "Apply the relationship between vertex degrees and edge counts.",
+    "difficulty": "intermediate",
+    "question_type": "mcq",
+    "content": {
+      "prompt": "In any undirected simple graph, the sum of all vertex degrees equals:",
+      "options": ["2 * |E|", "|E|", "|V| - 1", "|V| * |E|"],
+      "explanation": "Each edge contributes 1 to the degree of both of its endpoints."
+    },
+    "expected_answer": "2 * |E|",
+    "max_score": 10.0,
+    "estimated_minutes": 7,
+    "is_active": true
+  },
+  {
+    "exercise_id": "pe_dsa_01",
+    "skill_id": "dsa",
+    "title": "Stack Output Sequence",
+    "description": "Determine the order elements leave a stack (LIFO).",
+    "difficulty": "beginner",
+    "question_type": "mcq",
+    "content": {
+      "prompt": "If you push 10, 20, 30 onto a stack and then pop twice, which value is returned by the second pop?",
+      "options": ["20", "10", "30", "None"],
+      "explanation": "First pop removes 30; second pop removes 20."
+    },
+    "expected_answer": "20",
+    "max_score": 10.0,
+    "estimated_minutes": 5,
+    "is_active": true
+  },
+  {
+    "exercise_id": "pe_dsa_02",
+    "skill_id": "dsa",
+    "title": "Merge Sort Recurrence",
+    "description": "Identify the worst-case time complexity of Merge Sort.",
+    "difficulty": "intermediate",
+    "question_type": "objective",
+    "content": {
+      "prompt": "What is the Big-O worst-case time complexity of Merge Sort on an array of n elements? (Write as O(...))",
+      "hint": "T(n) = 2T(n/2) + O(n)."
+    },
+    "expected_answer": "O(n log n)",
+    "max_score": 10.0,
+    "estimated_minutes": 8,
+    "is_active": true
+  },
+  {
+    "exercise_id": "pe_db_01",
+    "skill_id": "databases",
+    "title": "Primary Key Uniqueness",
+    "description": "Identify the core constraint enforced by a SQL primary key.",
+    "difficulty": "beginner",
+    "question_type": "mcq",
+    "content": {
+      "prompt": "Which property MUST hold for every column (or composite) declared as a PRIMARY KEY?",
+      "options": [
+        "Values must be unique and NOT NULL",
+        "Values must be integers only",
+        "Values must reference another table",
+        "Values must be sorted alphabetically on insert"
+      ],
+      "explanation": "A primary key uniquely identifies each row and therefore forbids duplicates and NULLs."
+    },
+    "expected_answer": "Values must be unique and NOT NULL",
+    "max_score": 10.0,
+    "estimated_minutes": 5,
+    "is_active": true
+  },
+  {
+    "exercise_id": "pe_db_02",
+    "skill_id": "databases",
+    "title": "Left Join Row Behavior",
+    "description": "Predict output behavior when right-side rows are missing in a LEFT JOIN.",
+    "difficulty": "intermediate",
+    "question_type": "mcq",
+    "content": {
+      "prompt": "When a row in the left table has no matching row in the right table during a LEFT OUTER JOIN, what appears in the right table's columns?",
+      "options": ["NULL values", "The row is dropped", "Empty string '' for every column", "SQL raises an integrity error"],
+      "explanation": "LEFT JOIN keeps all left-table rows and pads unmatched right-table columns with NULL."
+    },
+    "expected_answer": "NULL values",
+    "max_score": 10.0,
+    "estimated_minutes": 7,
+    "is_active": true
+  },
+  {
+    "exercise_id": "pe_os_01",
+    "skill_id": "os",
+    "title": "Context Switch Cost",
+    "description": "Compare thread switching with process switching overhead.",
+    "difficulty": "beginner",
+    "question_type": "mcq",
+    "content": {
+      "prompt": "Why is switching between threads of the same process usually faster than switching between two different processes?",
+      "options": [
+        "Threads share the same virtual address space and page tables",
+        "Threads do not need CPU registers saved",
+        "Processes cannot use the CPU scheduler",
+        "Threads bypass the OS entirely in all modes"
+      ],
+      "explanation": "Avoiding a page-table/TLB flush makes intra-process thread switches cheaper."
+    },
+    "expected_answer": "Threads share the same virtual address space and page tables",
+    "max_score": 10.0,
+    "estimated_minutes": 6,
+    "is_active": true
+  },
+  {
+    "exercise_id": "pe_os_02",
+    "skill_id": "os",
+    "title": "Semaphore Signaling",
+    "description": "Predict the value of a counting semaphore after wait/signal calls.",
+    "difficulty": "intermediate",
+    "question_type": "objective",
+    "content": {
+      "prompt": "A counting semaphore starts at 3. Two threads complete `wait()` and one thread completes `signal()`. What is the semaphore value now?",
+      "hint": "wait() decrements by 1; signal() increments by 1."
+    },
+    "expected_answer": "2",
+    "max_score": 10.0,
+    "estimated_minutes": 6,
+    "is_active": true
+  },
+  {
+    "exercise_id": "pe_la_01",
+    "skill_id": "linear_alg",
+    "title": "Orthogonal Dot Product",
+    "description": "Compute the dot product of orthogonal vectors.",
+    "difficulty": "beginner",
+    "question_type": "objective",
+    "content": {
+      "prompt": "What is the dot product of two orthogonal (perpendicular) vectors u and v?",
+      "hint": "u . v = ||u|| ||v|| cos(90°)."
+    },
+    "expected_answer": "0",
+    "max_score": 10.0,
+    "estimated_minutes": 4,
+    "is_active": true
+  },
+  {
+    "exercise_id": "pe_la_02",
+    "skill_id": "linear_alg",
+    "title": "Rank-Nullity Theorem",
+    "description": "Apply the rank-nullity theorem to a linear map.",
+    "difficulty": "advanced",
+    "question_type": "objective",
+    "content": {
+      "prompt": "For a 4x6 matrix A with rank 3, what is the dimension of its null space (nullity)?",
+      "hint": "rank(A) + nullity(A) = number of columns."
+    },
+    "expected_answer": "3",
+    "max_score": 10.0,
+    "estimated_minutes": 8,
+    "is_active": true
+  },
+  {
+    "exercise_id": "pe_ml_01",
+    "skill_id": "ml_basics",
+    "title": "Bias-Variance Tradeoff",
+    "description": "Diagnose high bias vs high variance from model errors.",
+    "difficulty": "beginner",
+    "question_type": "mcq",
+    "content": {
+      "prompt": "A model has high training error AND high validation error. What issue does it most likely suffer from?",
+      "options": ["Underfitting (high bias)", "Overfitting (high variance)", "Data leakage", "Perfect calibration"],
+      "explanation": "Poor performance on both training and validation indicates the model is too simple to capture the signal."
+    },
+    "expected_answer": "Underfitting (high bias)",
+    "max_score": 10.0,
+    "estimated_minutes": 6,
+    "is_active": true
+  },
+  {
+    "exercise_id": "pe_ml_02",
+    "skill_id": "ml_basics",
+    "title": "L2 Regularization Effect",
+    "description": "Understand how Ridge (L2) penalty changes model weights.",
+    "difficulty": "intermediate",
+    "question_type": "mcq",
+    "content": {
+      "prompt": "What is the primary effect of adding L2 regularization (Ridge penalty) to a linear regression loss?",
+      "options": [
+        "It shrinks large weights smoothly toward zero to reduce overfitting",
+        "It guarantees all feature weights become strictly binary (0 or 1)",
+        "It eliminates the need for a loss function",
+        "It doubles the learning rate automatically"
+      ],
+      "explanation": "L2 penalizes the squared magnitude of weights, discouraging extreme coefficients."
+    },
+    "expected_answer": "It shrinks large weights smoothly toward zero to reduce overfitting",
+    "max_score": 10.0,
+    "estimated_minutes": 8,
+    "is_active": true
+  }
+]

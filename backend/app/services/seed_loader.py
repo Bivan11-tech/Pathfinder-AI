@@ -53,6 +53,27 @@ def seed_diagnostic_questions(db: Session, data_dir: str | None = None) -> int:
     return added
 
 
+def seed_practice_exercises(db: Session, data_dir: str | None = None) -> int:
+    """Idempotently seed baseline practice exercises without overwriting existing rows."""
+    target_dir = data_dir or settings.SEED_DATA_DIR
+    path = os.path.join(target_dir, "practice_exercises.json")
+    if not os.path.exists(path):
+        return 0
+
+    existing_skills = {row[0] for row in db.query(Skill.skill_id).all()}
+    existing_ids = {row[0] for row in db.query(PracticeExercise.exercise_id).all()}
+    added = 0
+    with open(path, "r", encoding="utf-8") as f:
+        for ex in json.load(f):
+            if ex["exercise_id"] in existing_ids or ex["skill_id"] not in existing_skills:
+                continue
+            db.add(PracticeExercise(**ex))
+            added += 1
+    if added:
+        db.commit()
+    return added
+
+
 def load_seed_data(db: Session, force_reset: bool = False):
     if force_reset:
         # Preserve User & RefreshToken rows so admin accounts are not locked out.
@@ -78,10 +99,12 @@ def load_seed_data(db: Session, force_reset: bool = False):
 
     if db.query(Course).first() is not None:
         dq_added = seed_diagnostic_questions(db)
+        pe_added = seed_practice_exercises(db)
         rag_stats = index_rag_if_configured(db, force_reembed=False)
         return {
             "status": "already_seeded",
             "diagnostic_questions_added": dq_added,
+            "practice_exercises_added": pe_added,
             "rag_indexing": rag_stats,
         }
 
@@ -129,9 +152,11 @@ def load_seed_data(db: Session, force_reset: bool = False):
 
     db.commit()
     dq_added = seed_diagnostic_questions(db, data_dir=data_dir)
+    pe_added = seed_practice_exercises(db, data_dir=data_dir)
     rag_stats = index_rag_if_configured(db, force_reembed=force_reset)
     return {
         "status": "seeded_successfully",
         "diagnostic_questions_added": dq_added,
+        "practice_exercises_added": pe_added,
         "rag_indexing": rag_stats,
     }

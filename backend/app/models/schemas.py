@@ -138,3 +138,46 @@ class StudentProfileUpdateRequest(BaseModel):
     constraints: dict[str, Any] | None = None
     preferences: dict[str, Any] | None = None
     replan: bool = False
+
+
+# --- Learning Activity Schemas ---
+
+class CreateLearningActivityRequest(BaseModel):
+    resource_id: str = Field(..., min_length=1)
+    activity_type: str = Field(..., min_length=1, max_length=40)
+    duration_minutes: float = Field(default=0.0, ge=0.0, le=600.0)
+    completed: bool = False
+    completion_percentage: float = Field(default=0.0, ge=0.0, le=100.0)
+
+
+class UpdateLearningActivityRequest(BaseModel):
+    activity_type: str | None = Field(default=None, min_length=1, max_length=40)
+    duration_minutes: float | None = Field(default=None, ge=0.0, le=600.0)
+    completed: bool | None = None
+    completion_percentage: float | None = Field(default=None, ge=0.0, le=100.0)
+
+
+# --- Practice Engine Schemas ---
+
+class PracticeSubmitRequest(BaseModel):
+    submitted_answer: str = Field(..., min_length=1, max_length=500)
+
+
+class GeneratePracticeExercisesRequest(BaseModel):
+    skill_id: str = Field(..., min_length=1)
+    difficulty: str = Field(default="intermediate")
+    question_type: str = Field(default="mcq")
+    count: int = Field(default=3, ge=1, le=10)
+    topic_hint: str = Field(default="", max_length=300)
+    activate_immediately: bool = True
+
+
+class UpdatePracticeExerciseRequest(BaseModel):
+    title: str | None = Field(default=None, min_length=3, max_length=200)
+    description: str | None = Field(default=None, min_length=5)
+    difficulty: str | None = None
+    content: dict[str, Any] | None = None
+    expected_answer: str | None = Field(default=None, min_length=1, max_length=255)
+    max_score: float | None = Field(default=None, gt=0.0, le=100.0)
+    estimated_minutes: int | None = Field(default=None, ge=1, le=120)
+    is_active: bool | None = None
