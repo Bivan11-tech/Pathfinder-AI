@@ -1,0 +1,170 @@
+@import "tailwindcss";
+
+/*
+ * PathfinderAI — Academic Cartography Design System
+ * Dark-first (Obsidian + Crisp Botanical Sage) with high-contrast Light Companion.
+ */
+
+@theme inline {
+  --font-sans: var(--font-inter), "Inter", system-ui, -apple-system, sans-serif;
+  --font-mono: var(--font-jetbrains-mono), "JetBrains Mono", ui-monospace, monospace;
+
+  --color-canvas: var(--bg-canvas);
+  --color-surface: var(--bg-surface);
+  --color-surface-muted: var(--bg-surface-muted);
+  --color-sidebar: var(--bg-sidebar);
+
+  --color-border-default: var(--border-default);
+  --color-border-strong: var(--border-strong);
+
+  --color-text-primary: var(--text-primary);
+  --color-text-secondary: var(--text-secondary);
+  --color-text-muted: var(--text-muted);
+
+  --color-primary: var(--brand-primary);
+  --color-primary-hover: var(--brand-primary-hover);
+  --color-primary-text: var(--brand-primary-text);
+  --color-primary-soft: var(--brand-primary-soft);
+  --color-primary-border: var(--brand-primary-border);
+
+  --color-secondary: var(--brand-secondary);
+  --color-secondary-soft: var(--brand-secondary-soft);
+
+  --color-accent-ai: var(--brand-ai);
+  --color-accent-ai-soft: var(--brand-ai-soft);
+  --color-accent-ai-border: var(--brand-ai-border);
+
+  --color-warning: var(--status-warning);
+  --color-warning-soft: var(--status-warning-soft);
+  --color-warning-border: var(--status-warning-border);
+
+  --color-danger: var(--status-danger);
+  --color-danger-soft: var(--status-danger-soft);
+  --color-danger-border: var(--status-danger-border);
+
+  --color-neutral-soft: var(--status-neutral-soft);
+  --color-neutral-border: var(--status-neutral-border);
+
+  --radius-card: 12px;
+  --radius-control: 8px;
+  --radius-modal: 16px;
+}
+
+/* Light Companion Theme */
+:root,
+.light {
+  --bg-canvas: #f6f5f2;
+  --bg-surface: #ffffff;
+  --bg-surface-muted: #eceae4;
+  --bg-sidebar: #ffffff;
+
+  --border-default: #dfddd5;
+  --border-strong: #c7c3b7;
+
+  --text-primary: #18181b;
+  --text-secondary: #52525b;
+  --text-muted: #6e6e77;
+
+  --brand-primary: #1e6b52;
+  --brand-primary-hover: #16523e;
+  --brand-primary-text: #ffffff;
+  --brand-primary-soft: #ebf7f2;
+  --brand-primary-border: #a9dac6;
+
+  --brand-secondary: #047857;
+  --brand-secondary-soft: #ecfdf5;
+
+  --brand-ai: #b5533c;
+  --brand-ai-soft: #fdf3f0;
+  --brand-ai-border: #f0c7bc;
+
+  --status-warning: #b45309;
+  --status-warning-soft: #fef7e6;
+  --status-warning-border: #f2ce7f;
+
+  --status-danger: #be123c;
+  --status-danger-soft: #fff1f2;
+  --status-danger-border: #fecdd3;
+
+  --status-neutral-soft: #f4f4f5;
+  --status-neutral-border: #d4d4d8;
+
+  --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.04);
+  --shadow-overlay: 0 8px 24px rgba(0, 0, 0, 0.08);
+  color-scheme: light;
+}
+
+/* Dark-First Default (Obsidian) */
+.dark {
+  --bg-canvas: #0a0a0b;
+  --bg-surface: #141416;
+  --bg-surface-muted: #202024;
+  --bg-sidebar: #0e0e10;
+
+  --border-default: #27272a;
+  --border-strong: #3f3f46;
+
+  --text-primary: #f4f4f5;
+  --text-secondary: #a1a1aa;
+  --text-muted: #8b8b93;
+
+  --brand-primary: #6ee7b7;
+  --brand-primary-hover: #86efac;
+  --brand-primary-text: #051a12;
+  --brand-primary-soft: #0f2920;
+  --brand-primary-border: #1e4d3c;
+
+  --brand-secondary: #34d399;
+  --brand-secondary-soft: #0b271e;
+
+  --brand-ai: #e29578;
+  --brand-ai-soft: #211512;
+  --brand-ai-border: #4a2e27;
+
+  --status-warning: #fbbf24;
+  --status-warning-soft: #231a0a;
+  --status-warning-border: #4f3912;
+
+  --status-danger: #f87171;
+  --status-danger-soft: #271214;
+  --status-danger-border: #5a2429;
+
+  --status-neutral-soft: #1c1c1f;
+  --status-neutral-border: #3f3f46;
+
+  --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.24);
+  --shadow-overlay: 0 12px 32px rgba(0, 0, 0, 0.45);
+  color-scheme: dark;
+}
+
+@layer base {
+  html {
+    background-color: var(--bg-canvas);
+    color: var(--text-primary);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  body {
+    background-color: var(--bg-canvas);
+    color: var(--text-primary);
+    min-height: 100vh;
+  }
+
+  *:focus-visible {
+    outline: 2px solid var(--brand-primary);
+    outline-offset: 2px;
+  }
+
+  .tabular-nums {
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+/* Subtle cartographic grid accent for landing & auth panels */
+.cartographic-grid {
+  background-image:
+    linear-gradient(to right, var(--border-default) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--border-default) 1px, transparent 1px);
+  background-size: 40px 40px;
+}

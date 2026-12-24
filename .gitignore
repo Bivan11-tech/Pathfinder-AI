@@ -45,6 +45,11 @@ yarn-debug.log*
 yarn-error.log*
 pnpm-debug.log*
 
+# Next.js build & caches
+.next/
+frontend/out/
+*.tsbuildinfo
+
 # Databases & Local Data
 *.db
 *.sqlite
@@ -59,6 +64,7 @@ pgdata/
 *~
 .codeStructure.txt
 PROMPT*.*
+*plan.*
 
 # OS-Specific Files
 .DS_Store
