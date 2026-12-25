@@ -79,3 +79,6 @@ Desktop.ini
 logs/
 tmp/
 temp/
+frontend/docs/api-contract.md
+.gitignore
+frontend/docs/implementation-log.md
