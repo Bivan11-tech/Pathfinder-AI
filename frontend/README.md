@@ -59,7 +59,3 @@ npm run build
 - Configure backend `ENVIRONMENT=production`, strong `SECRET_KEY` (>=32 chars), and explicit `ALLOWED_ORIGINS`/`FRONTEND_URL` (no `*`).
 - Add `Content-Security-Policy` headers at the edge/reverse proxy.
 - Consider proposing backend CORS `expose_headers` (`X-Request-ID`, `Retry-After`) and `slowapi` `headers_enabled=True` so browsers can read exact rate-limit cooldown headers.
-
-## Documentation
-- Verified backend API contract & audit: [`docs/api-contract.md`](docs/api-contract.md)
-- Phase-by-phase engineering log: [`docs/implementation-log.md`](docs/implementation-log.md)
