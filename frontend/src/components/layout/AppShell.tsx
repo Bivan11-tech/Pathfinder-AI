@@ -62,14 +62,14 @@ const STUDENT_NAV_GROUPS: NavGroup[] = [
       { label: "Diagnostic", href: "/diagnostic", icon: Zap, available: true },
       { label: "Practice", href: "/practice", icon: ClipboardCheck, available: true },
       { label: "Mastery & Evidence", href: "/mastery", icon: Target, available: true },
-      { label: "My Roadmap", href: "/plan", icon: Map, available: false, phaseNote: "P4" },
+      { label: "My Roadmap", href: "/plan", icon: Map, available: true },
     ],
   },
   {
     title: "Support",
     items: [
-      { label: "AI Learning Buddy", href: "/chat", icon: MessageSquare, available: false, phaseNote: "P5" },
-      { label: "Profile & Feedback", href: "/profile", icon: User, available: false, phaseNote: "P5" },
+      { label: "AI Learning Buddy", href: "/chat", icon: MessageSquare, available: true },
+      { label: "Profile & Feedback", href: "/profile", icon: User, available: true },
     ],
   },
 ];
@@ -79,6 +79,9 @@ const ADMIN_NAV_GROUPS: NavGroup[] = [
     title: "Administration",
     items: [
       { label: "Admin Overview", href: "/admin", icon: ShieldCheck, available: true },
+      { label: "Diagnostic Bank", href: "/admin/diagnostics", icon: Zap, available: true },
+      { label: "Practice Bank", href: "/admin/practice", icon: ClipboardCheck, available: true },
+      { label: "Student Inspector", href: "/admin/students", icon: User, available: true },
       { label: "Courses (Public)", href: "/courses", icon: GraduationCap, available: true },
       { label: "Resources (Public)", href: "/resources", icon: BookOpen, available: true },
     ],

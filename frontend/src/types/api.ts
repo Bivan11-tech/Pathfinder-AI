@@ -126,7 +126,7 @@ export interface ApiErrorDetail {
   type?: string;
 }
 
-// --- Phase 2: Dashboard, Eligibility, Resources, Activities, Progress ---
+// Dashboard, Eligibility, Resources, Activities, Progress
 
 export interface StudentProfile {
   student_id: string;
@@ -324,7 +324,7 @@ export interface LearningProgressResponse {
   note: string;
 }
 
-// --- Phase 3: Diagnostics, Practice, Mastery & Evidence ---
+// Diagnostics, Practice, Mastery & Evidence
 
 export interface DiagnosticQuestionPublic {
   question_id: string;
@@ -572,4 +572,375 @@ export interface MasteryOverviewResponse {
 
 export interface EvidenceListResponse extends PaginatedResponse<MasteryEvidenceRecord> {
   student_id: string;
+}
+
+// Learning Plans & Adaptation
+
+export type PlanStatus = "active" | "proposed" | "superseded" | "rejected" | string;
+
+export interface PlanValidationIssue {
+  code: string;
+  semester: string;
+  message: string;
+}
+
+export interface PlanValidationResult {
+  is_valid: boolean;
+  violations: string[];
+  errors: PlanValidationIssue[];
+  warnings: PlanValidationIssue[];
+}
+
+export interface PlanDiffModifiedItem {
+  semester_label: string;
+  item_type: string;
+  code_or_id: string;
+  changes: Record<string, { from: unknown; to: unknown }>;
+}
+
+export interface PlanDiffChanges {
+  added: Array<PlanItemPayload & { semester_label: string }>;
+  removed: Array<PlanItemPayload & { semester_label: string }>;
+  modified: PlanDiffModifiedItem[];
+}
+
+export interface PlanAdaptationMetadata {
+  trigger?: {
+    signal_type?: string;
+    skill_id?: string;
+    score?: number;
+    goal_changed?: boolean;
+    previous_goal?: string | null;
+    new_goal?: string | null;
+    notes?: string | null;
+  };
+  summary?: string;
+  changes?: PlanDiffChanges;
+  reasoning?: string;
+  evidence?: Array<{
+    evidence_id: number;
+    skill_id: string;
+    proficiency_score: number;
+    source_type: string;
+    reliability_weight: number;
+  }>;
+  rejection_reason?: string;
+}
+
+export interface PlanVersionSummary {
+  plan_id?: number;
+  version: number;
+  status: PlanStatus;
+  is_active: boolean;
+  parent_version: number | null;
+  created_reason: string;
+  adaptation_metadata: PlanAdaptationMetadata | null;
+  accepted_at: string | null;
+  created_at: string | null;
+  updated_at?: string | null;
+}
+
+export interface PlanPayloadFull {
+  goal_summary?: string;
+  readiness_notes?: string;
+  mismatches_and_tradeoffs?: string[];
+  semesters?: PlanSemesterPayload[];
+  validation?: PlanValidationResult;
+  gaps_snapshot?: SkillGapEntry[];
+  rag_metadata?: Record<string, unknown>;
+}
+
+export interface StudentPlanResponse {
+  student_id: string;
+  version: number;
+  status: PlanStatus;
+  is_active: boolean;
+  parent_version: number | null;
+  created_reason: string;
+  adaptation_metadata: PlanAdaptationMetadata | null;
+  plan_payload: PlanPayloadFull;
+  versions: PlanVersionSummary[];
+}
+
+export interface PlanHistoryResponse {
+  student_id: string;
+  total: number;
+  versions: PlanVersionSummary[];
+}
+
+export interface GeneratePlanResponse {
+  student_id: string;
+  version: number;
+  status: PlanStatus;
+  is_active: boolean;
+  parent_version: number | null;
+  created_reason: string;
+  plan_payload: PlanPayloadFull;
+}
+
+export interface PlanCompareResponse {
+  student_id: string;
+  version_a: PlanVersionSummary;
+  version_b: PlanVersionSummary;
+  goal_summary_changed: boolean;
+  changes: PlanDiffChanges;
+  summary: string;
+}
+
+export interface PlanDecisionResponse {
+  student_id: string;
+  status: "accepted" | "already_active" | "rejected" | string;
+  plan: PlanVersionSummary;
+}
+
+export interface SignalRequestPayload {
+  skill_id: string;
+  score: number;
+  signal_type: string;
+  new_target_goal?: string | null;
+  notes?: string;
+  auto_accept: boolean;
+}
+
+export interface SignalAdaptationResponse {
+  student_id: string;
+  adaptation: {
+    plan_id: number;
+    version: number;
+    status: PlanStatus;
+    is_active: boolean;
+    parent_version: number | null;
+    adaptation_metadata: PlanAdaptationMetadata | null;
+    created_reason: string;
+    payload: PlanPayloadFull;
+  };
+}
+
+// --- Phase 5: AI Buddy Chat, Profile & Feedback ---
+
+export interface ChatMessageItem {
+  id: number;
+  role: "user" | "assistant" | string;
+  content: string;
+  created_at: string | null;
+}
+
+export interface ChatSessionSummary {
+  session_id: string;
+  message_count: number;
+  first_message_at: string | null;
+  last_message_at: string | null;
+  last_message_preview: string;
+}
+
+export interface ChatSessionsListResponse {
+  student_id: string;
+  total: number;
+  sessions: ChatSessionSummary[];
+}
+
+export interface ChatSessionDetailResponse {
+  student_id: string;
+  session_id: string;
+  message_count: number;
+  messages: ChatMessageItem[];
+}
+
+export interface ChatTurnResponse {
+  student_id: string;
+  session_id: string;
+  /** Backend returns nested object `{ session_id, reply }`. */
+  reply: {
+    session_id: string;
+    reply: string;
+  };
+  recent_messages: ChatMessageItem[];
+}
+
+export interface DeleteChatSessionResponse {
+  status: string;
+  student_id: string;
+  session_id: string;
+  deleted_messages: number;
+}
+
+export type ReplanStatus =
+  | "not_requested"
+  | "skipped_no_plan_impact"
+  | "replanned"
+  | "skipped_llm_unavailable"
+  | string;
+
+export interface StudentProfileUpdatePayload {
+  name?: string;
+  branch?: string;
+  current_year?: number;
+  current_semester?: number;
+  cgpa?: number;
+  completed_courses?: Array<string | { code: string; grade?: string }>;
+  target_goal?: string;
+  declared_interests?: string[];
+  weekly_hours_available?: number;
+  constraints?: Record<string, unknown>;
+  preferences?: Record<string, unknown>;
+  replan: boolean;
+}
+
+export interface StudentProfileUpdateResponse {
+  profile: StudentProfile;
+  updated_fields: string[];
+  replan_status: ReplanStatus;
+  replanned_version: number | null;
+}
+
+export type FeedbackType =
+  | "roadmap_recommendation"
+  | "learning_resource"
+  | "ai_buddy"
+  | "practice_question";
+
+export interface FeedbackItem {
+  feedback_id: number;
+  student_id: string;
+  feedback_type: FeedbackType | string;
+  reference_id: string;
+  rating: number;
+  comment: string | null;
+  created_at: string | null;
+}
+
+export interface CreateFeedbackPayload {
+  feedback_type: FeedbackType;
+  reference_id: string;
+  rating: number;
+  comment?: string | null;
+}
+
+export interface FeedbackListResponse extends PaginatedResponse<FeedbackItem> {
+  student_id: string;
+}
+
+// --- Phase 6: Admin Console (Strictly admin-only; never import into student UI) ---
+
+export interface AdminDiagnosticQuestion {
+  question_id: string;
+  skill_id: string;
+  question_text: string;
+  question_type: string;
+  options: string[];
+  correct_answer: string;
+  explanation: string | null;
+  difficulty: string;
+  marks: number;
+  is_active: boolean;
+  created_at: string | null;
+}
+
+export interface GenerateDiagnosticQuestionsPayload {
+  skill_id: string;
+  difficulty: "beginner" | "intermediate" | "advanced";
+  count: number;
+  topic_hint?: string;
+  activate_immediately: boolean;
+}
+
+export interface GenerateDiagnosticQuestionsResponse {
+  skill_id: string;
+  generated_count: number;
+  skipped_duplicates: number;
+  activated: boolean;
+  questions: AdminDiagnosticQuestion[];
+}
+
+export interface UpdateDiagnosticQuestionPayload {
+  question_text?: string;
+  options?: string[];
+  correct_answer?: string;
+  explanation?: string;
+  difficulty?: string;
+  marks?: number;
+  is_active?: boolean;
+}
+
+export interface AdminPracticeExercise {
+  exercise_id: string;
+  skill_id: string;
+  title: string;
+  description: string;
+  difficulty: string;
+  question_type: "mcq" | "objective" | string;
+  content: Record<string, unknown>;
+  expected_answer: string;
+  max_score: number;
+  estimated_minutes: number;
+  is_active: boolean;
+  created_at: string | null;
+}
+
+export interface GeneratePracticeExercisesPayload {
+  skill_id: string;
+  difficulty: "beginner" | "intermediate" | "advanced";
+  question_type: "mcq" | "objective";
+  count: number;
+  topic_hint?: string;
+  activate_immediately: boolean;
+}
+
+export interface GeneratePracticeExercisesResponse {
+  skill_id: string;
+  generated_count: number;
+  skipped_duplicates: number;
+  activated: boolean;
+  exercises: AdminPracticeExercise[];
+}
+
+export interface UpdatePracticeExercisePayload {
+  title?: string;
+  description?: string;
+  difficulty?: string;
+  content?: Record<string, unknown>;
+  expected_answer?: string;
+  max_score?: number;
+  estimated_minutes?: number;
+  is_active?: boolean;
+}
+
+export interface AdminStudentInspectResponse {
+  student: {
+    student_id: string;
+    user_id: string | null;
+    name: string;
+    branch: string;
+    current_year: number;
+    current_semester: number;
+    cgpa: number;
+    target_goal: string;
+    weekly_hours_available: number;
+    completed_courses: Array<string | { code: string; grade?: string }>;
+    preferences: Record<string, unknown>;
+  };
+  proficiencies: Record<string, SkillProficiencyEntry>;
+  gaps: SkillGapEntry[];
+}
+
+export interface AdminStudentUpdatePayload {
+  name?: string;
+  branch?: string;
+  current_year?: number;
+  current_semester?: number;
+  cgpa?: number;
+  target_goal?: string;
+  weekly_hours_available?: number;
+  replan: boolean;
+}
+
+export interface AdminStudentUpdateResponse {
+  student_id: string;
+  updated_fields: string[];
+  replanned_version: number | null;
+}
+
+export interface AdminResetResponse {
+  status: "reset_complete" | "reset_complete_indexing_skipped" | string;
+  detail?: string;
 }

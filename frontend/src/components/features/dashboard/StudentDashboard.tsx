@@ -153,9 +153,18 @@ export function StudentDashboard() {
           variant="warning"
           title={`Proposed roadmap v${proposedAdaptation.version} awaits review`}
         >
-          {proposedAdaptation.adaptation_metadata?.summary ||
-            proposedAdaptation.created_reason}{" "}
-          <span className="font-medium">(Compare, accept & reject controls arrive in Phase 4.)</span>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span>
+              {proposedAdaptation.adaptation_metadata?.summary ||
+                proposedAdaptation.created_reason}
+            </span>
+            <Link
+              href={`/plan?version=${proposedAdaptation.version}`}
+              className="font-medium underline underline-offset-2"
+            >
+              Review plan
+            </Link>
+          </div>
         </Alert>
       ) : null}
 
@@ -266,15 +275,14 @@ export function StudentDashboard() {
                   const href =
                     action.action_type === "take_diagnostic"
                       ? "/diagnostic"
-                      : action.action_type === "close_skill_gap"
-                        ? `/resources?tab=recommended${skillParam}`
-                        : action.action_type === "start_learning"
-                          ? "/resources?tab=recommended"
-                          : null;
-                  const unavailableLabel =
-                    action.action_type === "generate_plan"
-                      ? "Available in Phase 4"
-                      : "Coming soon";
+                      : action.action_type === "generate_plan"
+                        ? "/plan"
+                        : action.action_type === "close_skill_gap"
+                          ? `/resources?tab=recommended${skillParam}`
+                          : action.action_type === "start_learning"
+                            ? "/resources?tab=recommended"
+                            : null;
+                  const unavailableLabel = "Coming soon";
 
                   return (
                     <div
@@ -333,9 +341,11 @@ export function StudentDashboard() {
             </CardHeader>
             <CardContent className="space-y-3">
               {!active_plan ? (
-                <div className="space-y-2 text-sm text-[var(--text-secondary)]">
+                <div className="space-y-3 text-sm text-[var(--text-secondary)]">
                   <p>No active learning plan exists yet for your profile.</p>
-                  <Badge variant="neutral">Plan generation arrives in Phase 4</Badge>
+                  <Button asChild size="sm" variant="secondary">
+                    <Link href="/plan">Open roadmap setup</Link>
+                  </Button>
                 </div>
               ) : (
                 <>

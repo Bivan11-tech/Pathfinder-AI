@@ -17,8 +17,10 @@ dist/
 downloads/
 eggs/
 .eggs/
-lib/
-lib64/
+/lib/
+backend/lib/
+/lib64/
+backend/lib64/
 parts/
 sdist/
 var/
@@ -64,7 +66,8 @@ pgdata/
 *~
 .codeStructure.txt
 PROMPT*.*
-*plan.*
+/*plan.*
+docs/*plan.*
 
 # OS-Specific Files
 .DS_Store

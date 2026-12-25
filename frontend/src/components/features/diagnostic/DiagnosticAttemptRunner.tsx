@@ -225,7 +225,13 @@ export function DiagnosticAttemptRunner({ attemptId }: { attemptId: string }) {
                 The backend reported <span className="font-mono">plan_status: {submitResult.plan_status}</span>.
                 Note: The first plan activates automatically; subsequent plans may be saved as{" "}
                 <span className="font-mono">proposed</span> rather than overwriting your active
-                plan (review controls arrive in Phase 4).
+                plan.{" "}
+                <Link
+                  href={`/plan?version=${submitResult.plan_version}`}
+                  className="font-medium underline underline-offset-2"
+                >
+                  Inspect v{submitResult.plan_version}
+                </Link>
               </Alert>
             ) : null}
 

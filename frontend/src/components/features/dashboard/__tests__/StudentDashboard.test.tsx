@@ -123,12 +123,14 @@ describe("StudentDashboard", () => {
     expect(screen.getByText("—")).toBeInTheDocument();
     expect(screen.getByText("0m")).toBeInTheDocument();
 
-    // Diagnostic action is now live in Phase 3; plan generation remains Phase 4
-    expect(screen.getByText("Available in Phase 4")).toBeInTheDocument();
+    // All dashboard actions are now live in Phase 4
+    const reviewLink = screen.getByRole("link", { name: /review plan/i });
+    expect(reviewLink).toHaveAttribute("href", "/plan?version=2");
 
     const openLinks = screen.getAllByRole("link", { name: /open/i });
     expect(openLinks[0]).toHaveAttribute("href", "/diagnostic");
-    expect(openLinks[1]).toHaveAttribute(
+    expect(openLinks[1]).toHaveAttribute("href", "/plan");
+    expect(openLinks[2]).toHaveAttribute(
       "href",
       "/resources?tab=recommended&skill_id=databases",
     );
