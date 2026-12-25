@@ -222,6 +222,4 @@ Last verified baseline:
 - [Backend API Reference](docs/API.md)
 - [Database Schema](docs/schema.md)
 - [Codebase Walkthrough](docs/CODEBASE_EXPLANATION.md)
-- [Verified Frontend API Contract & Phase 0 Audit](frontend/docs/api-contract.md)
-- [Frontend Implementation Log (Phases 0–6)](frontend/docs/implementation-log.md)
 - [Frontend Setup & Deployment Guide](frontend/README.md)
